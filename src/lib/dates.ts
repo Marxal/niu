@@ -256,6 +256,11 @@ export function dayName(key: string, today: string): string {
   return WEEKDAYS[parseKey(key).getDay()] ?? key
 }
 
+/** The weekday in full, never "Today" — for a message somebody reads tomorrow. */
+export function weekdayName(key: string): string {
+  return WEEKDAYS[parseKey(key).getDay()] ?? key
+}
+
 /** Three letters, for anywhere there is no room for a word. */
 export function shortDayName(key: string): string {
   return WEEKDAYS_SHORT[parseKey(key).getDay()] ?? key
@@ -287,6 +292,11 @@ export function monthName(month: string, today: string): string {
   const name = MONTHS[date.getMonth()] ?? month
   const year = date.getFullYear()
   return year === parseKey(today).getFullYear() ? name : `${name} ${year}`
+}
+
+/** "Jan" — for the month picker, where twelve of them share a screen. */
+export function shortMonth(month: string): string {
+  return MONTHS_SHORT[parseKey(monthStart(month)).getMonth()] ?? month
 }
 
 /** "1–7 Sep", or "28 Sep – 4 Oct" when it crosses a month. */

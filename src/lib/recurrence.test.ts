@@ -225,4 +225,17 @@ describe('applying one occurrence’s edit to the rest', () => {
     const result = applyChange(seventh, third, { ...third })
     expect(result).toEqual(seventh)
   })
+
+  it('renames all of them without moving any of them', () => {
+    // Round 24: the save used to write the edited one's date across the run.
+    const result = applyChange(seventh, third, { ...third, title: 'Swimming' })
+    expect(result.title).toBe('Swimming')
+    expect(result.startsOn).toBe(seventh.startsOn)
+  })
+
+  it('counts a reminder as a change, and copies it', () => {
+    const after: EventDraft = { ...third, remind: '15_before' }
+    expect(isNoChange(third, after)).toBe(false)
+    expect(applyChange(seventh, third, after).remind).toBe('15_before')
+  })
 })

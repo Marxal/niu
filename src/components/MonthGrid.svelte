@@ -51,14 +51,18 @@
   ## Sizing
 
   One lane is `--lane-step` tall and a week reserves exactly as many as it uses,
-  so a quiet week is short and a busy one is tall. That is worth more than a
-  grid of equal rows: the month you are looking at is mostly quiet, and equal
-  rows would size every week to the worst one.
+  so a busy week is tall. A quiet one used to shrink to its date and nothing
+  else, about 28px, which is smaller than a thumb: tapping the 9th got you the
+  16th. Since round 24 every day is at least 48px tall, the size everything else
+  in Niu is held to, and an ordinary month stops changing height as you turn it.
+
+  Weekends sit on a slightly sunken strip and days that have been are quieter,
+  so "this weekend" can be found without reading a number.
 -->
 <script lang="ts">
   import type { CalendarEvent } from '../lib/calendar'
   import { isUnconfirmed } from '../lib/calendar'
-  import { isoWeek, monthGrid, monthKey, WEEKDAY_INITIALS } from '../lib/dates'
+  import { isoWeek, longDate, monthGrid, monthKey, WEEKDAY_INITIALS, weekdayName } from '../lib/dates'
   import { tagStyle } from '../lib/dish-tags'
   import { layOutGrid, showsTime } from '../lib/grid-layout'
   import { longPress } from '../lib/press'
@@ -93,10 +97,10 @@
   let days = $derived(monthGrid(month))
   let weeks = $derived(layOutGrid(days, events))
 
+  /** What a screen reader hears: the day in words, and what is on it. */
   function labelFor(day: string): string {
-    const count = byDay.get(day)?.length ?? 0
-    const date = Number(day.slice(8))
-    return count === 0 ? `${date}` : `${date}, ${count}`
+    const titles = (byDay.get(day) ?? []).map((event) => event.title)
+    return [`${weekdayName(day)} ${longDate(day)}`, ...titles].join(', ')
   }
 </script>
 
@@ -125,6 +129,8 @@
               <button
                 class="cell"
                 class:outside={monthKey(day) !== month}
+                class:past={day < today}
+                class:weekend={column > 4}
                 class:today={day === today}
                 class:selected={day === selected}
                 role="gridcell"
@@ -245,6 +251,7 @@
     flex-direction: column;
     align-items: center;
     gap: 1px;
+    min-height: var(--tap-min);
     padding: 2px 1px 3px;
     border: none;
     background: none;
@@ -257,6 +264,19 @@
      boxes would sit on top of the next week's numbers. */
   .reserved {
     height: calc(var(--lanes) * var(--lane-step));
+  }
+
+  .cell.weekend {
+    background: color-mix(in srgb, var(--color-surface-sunken) 60%, transparent);
+  }
+
+  /* Square, so five Saturdays read as one strip and not as ten tiles. */
+  .cell.weekend:not(.selected) {
+    border-radius: 0;
+  }
+
+  .cell.past .date {
+    color: var(--color-text-muted);
   }
 
   .cell.outside .date {

@@ -298,10 +298,13 @@ Calendar, Google's own notifications fire on both phones without us building pus
 
 - **A card says what an event is without being opened** (round 13): its whole
   date, its time, where it is, the first lines of any note, and "3/10" when it is
-  one of a series. The date is on the card even under a heading that already
-  names the day, because the same card also appears in Coming up, in the week
-  view and pinned above the grid — one that only makes sense in its own context
-  is one that cannot travel.
+  one of a series. The date is on the card wherever nothing above it says so
+  (Coming up, search, pinned above the grid) and left off under a heading that
+  already names the day. Until round 24 it was always there, and a busy day said
+  its own date five times.
+- **Three views: Month, Week, List** (round 24). The month says where things are,
+  the week shows days side by side, the list is everything ahead plus a search
+  over titles, places, notes and names. The phone opens on the one last used.
 - **Event fields:** title, date, start/end time, all-day, multi-day (for holidays),
   who's involved, location, notes, colour/category, reminder, repeat, link.
 - **Adding an event** is where Google is worst and where we earn our keep. Target flow:
@@ -309,8 +312,21 @@ Calendar, Google's own notifications fire on both phones without us building pus
   behind one more tap. **A time is optional** (round 12): a new event and a new
   reminder both open with a day and no hour, and one chip adds 18:00 when you want
   one. A null start time already *is* all day (§7), so an event with no time is a
-  complete thought rather than a half-filled form. Typed quick-add ("Thursday 18:30 dinner") is wanted if it can be
-  made reliable; the structured flow is the fallback and must be excellent on its own.
+  complete thought rather than a half-filled form. **Typed quick-add**
+  ("Thursday 18:30 dinner") was built in round 24, into the title field itself:
+  what it understood is shown under the field before saving, "Keep my words" turns
+  it off, and anything set by hand always wins. When in doubt it does nothing.
+- **One Add button** (round 24), with Event / Task as a switch in the sheet.
+  Remind, Ask, Repeat, Where, Notes and Colour are one row of buttons that show
+  their value, so the whole form fits on a screen.
+- **The sheet never loses what you wrote** (round 24). It stays open when a save
+  fails, and closing one with writing in it asks first, Android's back included.
+  Removing a single event acts at once and offers Undo; a series still asks.
+- **It says when you are already busy** (round 24): a line in the sheet and on a
+  question somebody has asked you. It informs, it never blocks.
+- **Sharing outside the household** (round 24): Share hands the title, day, time
+  and place to WhatsApp or anything else as text, with a link that adds it to a
+  Google calendar. Notes are left out, because they are written for the family.
 - **Who's involved:** a row of avatars you tap. None selected is fine and means everyone.
   Since round 11.2 that row includes **people who have no account** — kids,
   grandparents — because half a family's plans are about people who do not have a
@@ -566,7 +582,7 @@ in the repo; this is the shape.
 | 4 | **Order and learning** — shop order, per-item stats, the suggestions strip, multiple shops | The list starts sorting itself sensibly |
 | 5 | **Dishes** — dish objects, the dishes category in the catalogue, tap-a-dish-adds-its-items | Bundles working from the shopping side |
 | 6 | **Meal planner** — day/week views, meals, plan-to-list *and* list-to-plan, repeat and leftover markers, dragging | A planned week that fills the shopping list (round 10). Month view and auto-suggest-a-week deferred |
-| 7 | **Calendar** — events, reminders, month grid, avatars, confirmations, one-way push to Google | Shared family events on both phones (round 11). Recurrence, dots, swiping and week numbers in round 12; the sheet rebuilt Google-style, richer cards and holding a day in round 13. Quick-add still deferred |
+| 7 | **Calendar** — events, reminders, month grid, avatars, confirmations, one-way push to Google | Shared family events on both phones (round 11). Recurrence, dots, swiping and week numbers in round 12; the sheet rebuilt Google-style, richer cards and holding a day in round 13. Typed quick-add, a list with search, and sharing in round 24 |
 | 7.1 | **Push notifications** — service worker, VAPID, one Supabase function | The confirmation request buzzes the other phone (round 17). Two triggers only: being asked, and being answered |
 | 8+ | Stock inference, offline, export, icon upgrades | As they earn their place |
 
@@ -587,11 +603,9 @@ use. Worth remembering when round 4 feels slow.
 
 ## 11. Questions still open
 
-1. ~~**Quick-add typing**~~ — **settled in round 11: a nice-to-have, and not yet.**
-   Reliable date parsing across English, Catalan and Swedish is a real project, and
-   §4.3 requires the structured flow to be excellent on its own regardless — so the
-   structured flow was built first and typing was not built at all. Revisit once the
-   sheet has been used for a month and it is clear what typing would actually save.
+1. ~~**Quick-add typing**~~ — **built in round 24**, in English, Catalan, Spanish
+   and Swedish. Round 11 put it off until the structured flow stood on its own. It
+   is made reliable by staying quiet when unsure. See `src/lib/quick-add.ts`.
 2. ~~**Dragging in the meal planner**~~ — **settled in round 10.** Long-press and drag,
    chosen over tap-to-lift-tap-to-drop. Adding is still a tap on the meal; dragging is
    only for moving something already planned. See `src/lib/drag.svelte.ts` for the four

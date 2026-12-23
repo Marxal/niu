@@ -1,28 +1,26 @@
 <!--
   A week, as seven days stacked down the screen.
 
-  Marçal asked for a week view in round 11.1. The obvious shape — seven columns
-  and a clock down the side, the way Google draws it on a laptop — does not
-  survive a 412px screen: a column is 55px, which is four characters, so every
-  event becomes a coloured smudge you have to tap to read.
+  The obvious shape — seven columns and a clock down the side, the way Google
+  draws it on a laptop — does not survive a 412px screen: a column is 55px, so
+  every event becomes a coloured smudge you have to tap to read. The meal
+  planner's week settled on the same stack for the same reason.
 
-  So a week here is **seven day blocks, one under the other**, each with its
-  events written out in full. That is the same shape the meal planner's week
-  view settled on in round 10, for the same reason, and it means the two tabs
-  read alike. It also lets the rows be the same EventRow the month view's day
-  list uses, so an event looks identical wherever you meet it.
+  What the week is *for*, and the month is not: seeing Thursday and Saturday at
+  once without tapping either. So an empty day still appears, because an empty
+  Wednesday is information — but as **one line**, not a heading with a box under
+  it. A quiet week now fits on one screen instead of two.
 
-  What the week view is *for*, and the month view isn't: seeing Thursday and
-  Saturday at the same time without tapping either. So today is marked, empty
-  days still appear (an empty Wednesday is information), and the whole thing
-  scrolls as one — but the week you are *in* starts at today, because three
-  spent days above the one you opened the app for is three screens of nothing.
+  The week you are in starts at today (round 11.1). Towards its end that leaves
+  very little: on a Sunday it was a single day. So the days that follow are one
+  tap away at the bottom, where you run out.
 -->
 <script lang="ts">
   import type { CalendarEvent } from '../lib/calendar'
   import { eventsOn } from '../lib/calendar'
   import { dayName, shortDate, weekDaysFrom } from '../lib/dates'
   import { strings } from '../lib/strings'
+  import CalIcon from './CalIcon.svelte'
   import EventRow from './EventRow.svelte'
 
   let {
@@ -33,6 +31,7 @@
     onopen,
     ontoggleDone,
     onadd,
+    onnext,
   }: {
     /** The Monday. */
     weekStart: string
@@ -41,54 +40,51 @@
     unsyncedIds: Set<string>
     onopen: (event: CalendarEvent) => void
     ontoggleDone: (event: CalendarEvent) => void
-    /** Tapping an empty day, or the + on a day, starts an event there. */
     onadd: (day: string) => void
+    onnext: () => void
   } = $props()
 
-  /**
-   * The current week starts at today; any other week shows all seven. Same rule
-   * as the meal planner, written down in dates.ts — three empty days above the
-   * one you opened the app for is three screens of scrolling.
-   */
   let days = $derived(weekDaysFrom(weekStart, today))
 </script>
 
 <div class="week">
   {#each days as day (day)}
     {@const onThisDay = eventsOn(events, day)}
-    <section class="day" class:today={day === today} class:empty={onThisDay.length === 0}>
-      <header class="head">
-        <h2>
-          <span class="name">{dayName(day, today)}</span>
-          <span class="date">{shortDate(day)}</span>
-        </h2>
-        <button class="add" aria-label={strings.calendar.add} onclick={() => onadd(day)}>＋</button>
-      </header>
+    <section class="day" class:today={day === today}>
+      <!-- The whole heading adds to that day. The fastest way to put something
+           on Thursday is to tap Thursday. -->
+      <button
+        class="head"
+        aria-label={strings.calendar.addOnDay(`${dayName(day, today)} ${shortDate(day)}`)}
+        onclick={() => onadd(day)}
+      >
+        <span class="name">{dayName(day, today)}</span>
+        <span class="date">{shortDate(day)}</span>
+        {#if onThisDay.length === 0}<span class="none">{strings.calendar.nothingOn}</span>{/if}
+        <span class="plus"><CalIcon name="plus" /></span>
+      </button>
 
-      {#if onThisDay.length === 0}
-        <button class="blank" onclick={() => onadd(day)}>{strings.calendar.nothingOn}</button>
-      {:else}
-        <div class="rows">
-          {#each onThisDay as event (event.id)}
-            <EventRow
-              {event}
-              unsynced={unsyncedIds.has(event.id)}
-              onopen={() => onopen(event)}
-              ontoggleDone={() => ontoggleDone(event)}
-            />
-          {/each}
-        </div>
-      {/if}
+      {#each onThisDay as event (event.id)}
+        <EventRow
+          {event}
+          {day}
+          unsynced={unsyncedIds.has(event.id)}
+          onopen={() => onopen(event)}
+          ontoggleDone={() => ontoggleDone(event)}
+        />
+      {/each}
     </section>
   {/each}
+
+  <button class="next" onclick={onnext}>{strings.calendar.nextWeek} ›</button>
 </div>
 
 <style>
   .week {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-2) var(--space-3) 0;
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
   }
 
   .day {
@@ -100,66 +96,50 @@
   .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  h2 {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .name {
-    font-size: var(--text-base);
-    font-weight: var(--weight-bold);
-  }
-
-  /* Today's heading is the tab's own colour and nothing else changes. A whole
-     tinted block would fight the coloured rows inside it. */
-  .day.today .name {
-    color: var(--color-tab-calendar);
-  }
-
-  .date {
-    font-size: var(--text-sm);
-    color: var(--color-text-faint);
-  }
-
-  .add {
-    flex: none;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    margin: calc(var(--space-2) * -1) 0;
-    border: none;
-    background: none;
-    color: var(--color-text-faint);
-    font-size: var(--text-lg);
-    line-height: 1;
-  }
-
-  .rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  /* An empty day is still a row you can tap — the fastest way to put something
-     on Thursday is to tap Thursday. Dashed, so it reads as a gap rather than a
-     thing. */
-  .blank {
     min-height: var(--tap-min);
-    padding: 0 var(--space-3);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--color-text-faint);
-    font-size: var(--text-sm);
     text-align: left;
   }
 
+  .name {
+    font-weight: var(--weight-bold);
+  }
+
+  .today .name {
+    color: var(--color-tab-calendar);
+  }
+
+  .date,
+  .none {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .none {
+    margin-left: auto;
+    color: var(--color-text-faint);
+  }
+
+  .plus {
+    display: grid;
+    margin-left: auto;
+    color: var(--color-text-muted);
+  }
+
+  .none + .plus {
+    margin-left: 0;
+  }
+
+  .next {
+    align-self: center;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-5);
+    color: var(--color-tab-calendar);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
   button:active {
-    background: var(--color-surface-sunken);
+    opacity: 0.7;
   }
 </style>

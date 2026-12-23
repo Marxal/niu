@@ -50,6 +50,9 @@ export const SORT_MODES: { id: SortMode; label: string }[] = [
   { id: 'most-bought', label: strings.prefs.sortMostBought },
 ]
 
+/** Which way of looking at the calendar this phone was last left on. */
+export type CalendarView = 'month' | 'week' | 'list'
+
 const STORAGE_KEY = 'niu.prefs'
 
 interface StoredPrefs {
@@ -81,6 +84,9 @@ interface StoredPrefs {
    * dentist appointment into something the other person has to answer.
    */
   askConfirm: boolean
+  /** Remembered rather than set in Settings: the switch is on the screen, and
+   *  the view you left it on is the one you want back. */
+  calendarView: CalendarView
 }
 
 const DEFAULTS: StoredPrefs = {
@@ -90,6 +96,7 @@ const DEFAULTS: StoredPrefs = {
   shopId: null,
   weekNumbers: true,
   askConfirm: false,
+  calendarView: 'month',
 }
 
 function isIconStyle(v: unknown): v is IconStyle {
@@ -114,6 +121,10 @@ function isSortMode(v: unknown): v is SortMode {
   return v === 'shop-order' || v === 'recent' || v === 'category' || v === 'most-bought'
 }
 
+function isCalendarView(v: unknown): v is CalendarView {
+  return v === 'month' || v === 'week' || v === 'list'
+}
+
 function read(): StoredPrefs {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -130,6 +141,7 @@ function read(): StoredPrefs {
       // before this existed keeps the default rather than silently opting out.
       weekNumbers: obj.weekNumbers !== false,
       askConfirm: obj.askConfirm === true,
+      calendarView: isCalendarView(obj.calendarView) ? obj.calendarView : DEFAULTS.calendarView,
     }
   } catch {
     // Unreadable, unparseable, or storage refused. Defaults are always valid.
@@ -144,6 +156,7 @@ class PrefsState {
   shopId = $state<string | null>(DEFAULTS.shopId)
   weekNumbers = $state<boolean>(DEFAULTS.weekNumbers)
   askConfirm = $state<boolean>(DEFAULTS.askConfirm)
+  calendarView = $state<CalendarView>(DEFAULTS.calendarView)
 }
 
 export const prefs = new PrefsState()
@@ -159,6 +172,7 @@ function save(): void {
         shopId: prefs.shopId,
         weekNumbers: prefs.weekNumbers,
         askConfirm: prefs.askConfirm,
+        calendarView: prefs.calendarView,
       }),
     )
   } catch {
@@ -175,6 +189,7 @@ export function loadPrefs(): void {
   prefs.shopId = stored.shopId
   prefs.weekNumbers = stored.weekNumbers
   prefs.askConfirm = stored.askConfirm
+  prefs.calendarView = stored.calendarView
 }
 
 export function setIconStyle(style: IconStyle): void {
@@ -206,5 +221,10 @@ export function setWeekNumbers(on: boolean): void {
 /** Whether the switch in the event sheet starts on. Not whether it exists. */
 export function setAskConfirm(on: boolean): void {
   prefs.askConfirm = on
+  save()
+}
+
+export function setCalendarView(view: CalendarView): void {
+  prefs.calendarView = view
   save()
 }
