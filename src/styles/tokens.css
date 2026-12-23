@@ -135,13 +135,14 @@
   --shadow-nav: 0 -1px 0 var(--color-border), 0 -6px 20px rgb(42 35 32 / 0.06);
 
   /* ---- Icon pictures ----------------------------------------------------
-     The two colour icon styles are pictures we don't draw: the phone's own
-     emoji, and OpenMoji's files. Both arrive far more saturated than the rest of
-     the palette, so both get pulled back — the emoji harder, because a phone's
+     The colour icon styles are pictures we don't draw: the phone's own emoji,
+     OpenMoji's files and Google's 3D ones. All arrive far more saturated than the
+     rest of the palette, so all get pulled back — the emoji harder, because a phone's
      emoji font is the louder of the two. Filters, not edits: nothing on disk
      changes, which matters for the OpenMoji licence (docs/OPENMOJI.md). */
   --icon-emoji-filter: saturate(0.62) contrast(0.96);
   --icon-inked-filter: saturate(0.7) contrast(0.98);
+  --icon-noto-filter: saturate(0.78);
 
   /* ---- Layout ----------------------------------------------------------- */
   --tap-min: 3rem;        /* 48px. The floor for anything a thumb touches. */

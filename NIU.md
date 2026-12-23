@@ -435,6 +435,11 @@ every device rather than whatever the phone happens to draw.
 the attribution requirement plays out if Niu is ever sold. That verification is a task in
 the icon round, not an assumption to build on. The €15 probably isn't needed.
 
+**Settled since:** OpenMoji was checked and shipped in round 6 as the Inked style
+(`docs/OPENMOJI.md`), and Google's 3D Noto emoji joined it in round 25 as 3D
+(`docs/NOTO.md`). Both are emoji sets, so neither fills the grocery gap above; only
+more of our own line drawings would.
+
 Fallbacks, in order: a mapped icon → an emoji the user picked → a generated first-letter
 tile in the item's category colour.
 

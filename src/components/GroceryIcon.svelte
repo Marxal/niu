@@ -1,5 +1,5 @@
 <!--
-  One grocery glyph, in whichever of the three styles is in force.
+  One grocery glyph, in whichever of the four styles is in force.
 
   Resolution order, and the order matters:
 
@@ -9,6 +9,7 @@
          Lines  the line drawing
          Emoji  the phone's own emoji, if the item has one
          Inked  OpenMoji's drawing of that emoji, if we ship one
+         3D     Google's Noto picture of it, likewise
     3. the line drawing
     4. the item's outlined initial
 
@@ -16,16 +17,17 @@
   as the icons. That is the whole point of the fallback: a tile with a letter has
   to look like a deliberate member of the set, not a missing image.
 
-  On the two colour styles: both are pictures we don't control and both arrive
-  more saturated than anything else in the app, so both go through the same
-  desaturating filter. Emoji are the phone's own font, so they look different on
-  every device; OpenMoji are files we ship, so they look the same everywhere —
-  that consistency is the reason Inked exists.
+  On the colour styles: all are pictures we don't control and all arrive more
+  saturated than anything else in the app, so each goes through a desaturating
+  filter. Emoji are the phone's own font, so they look different on
+  every device; OpenMoji and Noto are files we ship, so they look the same
+  everywhere — that consistency is the reason Inked and 3D exist.
 -->
 <script lang="ts">
   import { ICONS, hasIcon } from '../lib/icons'
   import { parseIconRef } from '../lib/icon-ref'
   import { initialFor } from '../lib/list-view'
+  import { notoSrc } from '../lib/noto'
   import { openmojiSrc } from '../lib/openmoji'
   import { prefs } from '../lib/prefs.svelte'
 
@@ -37,7 +39,7 @@
   }: {
     /** Stored icon value: a bare line slug, or a hand-picked 'kind:value'. */
     icon?: string | null
-    /** The item's own emoji, used by the Emoji and Inked styles. */
+    /** The item's own emoji, used by the Emoji, Inked and 3D styles. */
     emoji?: string | null
     /** Item name — supplies the letter when there is nothing else. */
     name: string
@@ -47,27 +49,37 @@
   let ref = $derived(parseIconRef(icon))
 
   /** The emoji to draw, if this glyph ends up being an emoji at all. */
-  let glyph = $derived.by<{ kind: 'emoji' | 'inked'; char: string } | null>(() => {
-    // A hand-picked emoji or OpenMoji beats the style preference outright.
+  let glyph = $derived.by<{ kind: 'emoji' | 'inked' | 'noto'; char: string } | null>(() => {
+    // A hand-picked emoji, OpenMoji or 3D picture beats the style preference outright.
     if (ref?.explicit && ref.kind !== 'line') return { kind: ref.kind, char: ref.value }
     // A hand-picked line drawing likewise: they asked for that drawing.
     if (ref?.explicit) return null
 
     if (!emoji) return null
-    if (prefs.iconStyle === 'emoji') return { kind: 'emoji', char: emoji }
-    if (prefs.iconStyle === 'inked') return { kind: 'inked', char: emoji }
-    return null
+    if (prefs.iconStyle === 'line') return null
+    return { kind: prefs.iconStyle, char: emoji }
   })
 
-  // Inked falls back to the phone's emoji if we don't ship that drawing — better
+  // Both fall back to the phone's emoji if we don't ship that picture — better
   // a picture from the font than nothing, and it keeps the grid consistent.
   let inkedSrc = $derived(glyph?.kind === 'inked' ? openmojiSrc(glyph.char) : null)
+  let threeDSrc = $derived(glyph?.kind === 'noto' ? notoSrc(glyph.char) : null)
 
   let paths = $derived(ref?.kind === 'line' && hasIcon(ref.value) ? ICONS[ref.value] : null)
 </script>
 
 {#if inkedSrc}
   <img class="inked" src={inkedSrc} width={size} height={size} alt="" aria-hidden="true" />
+{:else if threeDSrc}
+  <img
+    class="noto"
+    src={threeDSrc}
+    width={size}
+    height={size}
+    loading="lazy"
+    alt=""
+    aria-hidden="true"
+  />
 {:else if glyph}
   <span class="emoji" style="font-size: {size * 0.86}px" aria-hidden="true">{glyph.char}</span>
 {:else}
@@ -123,5 +135,10 @@
     /* OpenMoji's palette is flatter than the phone's emoji to begin with, so it
        needs a lighter touch — but it still sits next to a very quiet interface. */
     filter: var(--icon-inked-filter);
+  }
+
+  .noto {
+    display: block;
+    filter: var(--icon-noto-filter);
   }
 </style>

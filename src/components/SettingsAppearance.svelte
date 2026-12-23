@@ -10,6 +10,7 @@
     { id: 'line', label: strings.prefs.iconsLine },
     { id: 'emoji', label: strings.prefs.iconsEmoji },
     { id: 'inked', label: strings.prefs.iconsInked },
+    { id: 'noto', label: strings.prefs.iconsNoto },
   ]
 </script>
 
@@ -33,12 +34,21 @@
     <a class="credit" href="https://openmoji.org" target="_blank" rel="noreferrer">
       {strings.prefs.iconsCredit}
     </a>
+    <!-- Not required by Noto's licences, only fair. See docs/NOTO.md. -->
+    <a
+      class="credit"
+      href="https://github.com/googlefonts/noto-emoji"
+      target="_blank"
+      rel="noreferrer"
+    >
+      {strings.prefs.iconsNotoCredit}
+    </a>
   </div>
 </SettingsGroup>
 
 <style>
   .credit {
-    display: inline-block;
+    display: block;
     margin-top: var(--space-3);
     color: var(--color-text-muted);
     font-size: var(--text-xs);
