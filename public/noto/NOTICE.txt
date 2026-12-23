@@ -1,0 +1,8 @@
+The pictures in this folder are Noto Emoji 3D, copyright Google LLC
+(https://github.com/googlefonts/noto-emoji).
+
+The project's README puts its images under the Apache License 2.0; its LICENSE
+file is the SIL Open Font License 1.1. Both texts are beside this file.
+
+Commit 3f09871afd5de7289104b2feb6192f5c196af32a, folder 3D/png/128.
+Changed by Niu: every file was converted from PNG to WebP. Nothing was redrawn.

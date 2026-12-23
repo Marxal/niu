@@ -30,7 +30,20 @@ describe('parseRoute', () => {
   })
 })
 
+describe('the first tab', () => {
+  it('is where an empty or unknown address goes, and only those', () => {
+    expect(parseRoute('', 'calendar')).toBe('calendar')
+    expect(parseRoute('#/nope', 'calendar')).toBe('calendar')
+    expect(parseRoute('#/meals', 'calendar')).toBe('meals')
+  })
+})
+
 describe('hrefFor', () => {
+  it('links to a page inside a route', () => {
+    expect(parseRoute(hrefFor('settings', 'meals'))).toBe('settings')
+    expect(parseSubRoute(hrefFor('settings', 'meals'))).toBe('meals')
+  })
+
   it('round-trips with parseRoute', () => {
     for (const tab of TABS) {
       expect(parseRoute(hrefFor(tab.id))).toBe(tab.id)

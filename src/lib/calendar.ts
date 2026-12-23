@@ -38,7 +38,7 @@
  * functions and not one-liners at the call sites.
  */
 
-import { addDays, daysBetween, localInstant, minutesOfDay, toTime } from './dates'
+import { addDays, addMinutesToTime, daysBetween, localInstant, minutesOfDay, toTime } from './dates'
 import { isTagColour, type TagColour } from './dish-tags'
 import {
   DEFAULT_REPEAT_COUNT,
@@ -378,6 +378,19 @@ export const DEFAULT_START_TIME = '12:00'
 export const DEFAULT_END_TIME = '13:00'
 
 /**
+ * Midday, unless the day is today and midday has gone — then the next full
+ * hour. A default already in the past is one nobody has ever kept.
+ *
+ * Stops at 22:00 so the hour it lasts still ends on the same day.
+ */
+export function defaultStart(day: string, today: string, minutesNow: number): string {
+  const midday = minutesOfDay(DEFAULT_START_TIME) ?? 0
+  if (day !== today || minutesNow < midday) return DEFAULT_START_TIME
+  const hour = Math.min(22, Math.floor(minutesNow / 60) + 1)
+  return `${hour}:00`
+}
+
+/**
  * A blank draft for a day. Nothing starts with a time — see below.
  *
  * Round 11 opened an event at 18:00, on the reasoning that a family event is
@@ -400,16 +413,22 @@ export const DEFAULT_END_TIME = '13:00'
  *
  * `askConfirm` comes in from the caller because its default is a device
  * preference (Settings → Ask to confirm) and this module has no Svelte in it.
+ * `start` does too, because it depends on what time it is — see defaultStart.
  */
-export function newDraft(kind: EventKind, day: string, askConfirm = false): EventDraft {
+export function newDraft(
+  kind: EventKind,
+  day: string,
+  askConfirm = false,
+  start = DEFAULT_START_TIME,
+): EventDraft {
   const timed = kind === 'event'
   return {
     kind,
     title: '',
     startsOn: day,
     endsOn: day,
-    startTime: timed ? DEFAULT_START_TIME : null,
-    endTime: timed ? DEFAULT_END_TIME : null,
+    startTime: timed ? start : null,
+    endTime: timed ? addMinutesToTime(start, 60).time : null,
     location: '',
     notes: '',
     colour: DEFAULT_EVENT_COLOUR,

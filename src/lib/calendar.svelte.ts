@@ -77,6 +77,9 @@ class CalendarState {
   /** Ids of events deleted here, so the Google push knows to remove its copies. */
   tombstones = $state<string[]>([])
   loading = $state(false)
+  /** False until the first answer arrives. An empty list before then means "not
+   *  known yet", and saying "nothing on" would be a guess dressed as a fact. */
+  loaded = $state(false)
   error = $state<string | null>(null)
 
   /** The window currently loaded, as day keys. */
@@ -264,6 +267,7 @@ export async function loadEvents(): Promise<void> {
   }
 
   calendar.error = null
+  calendar.loaded = true
   calendar.events = (eventsResult.data as unknown as EventRow[]).map((row) =>
     toEvent(row, attendees.get(row.id) ?? [], confirmations.get(row.id) ?? []),
   )
@@ -463,15 +467,12 @@ export async function updateEvent(
 /**
  * The same edit, applied to every occurrence of a series.
  *
- * Two paths, and the split is worth it rather than tidy:
- *
- *   **nothing about the days moved** — a new time, a new title, a new colour —
- *   and every row gets identical values, so it is one statement across the
- *   whole series.
- *
- *   **the day or the length moved**, and every row needs its own dates, so it
- *   is one statement each, sent together. That is the rarer edit and the one
- *   worth the extra requests.
+ * **One statement per row, always.** Until round 24 an edit that did not move
+ * the day took a shortcut: the edited occurrence's columns, written across the
+ * whole series at once. Those columns include the date. Renaming "all ten" put
+ * all ten on the same day. Every row has its own date and its own reminder
+ * moment, so there is no version of this that is one set of values — and sent
+ * together, ten statements are still one round trip's wait.
  *
  * The rows are read back from the database rather than taken from what is on
  * screen: a series can easily run past the loaded window, and half a series
@@ -503,33 +504,19 @@ async function updateSeries(
   }
 
   const rows = (data as unknown as EventRow[]).map((row) => toEvent(row, [], []))
-  const moved = changed.has('day') || changed.has('span')
-  let failed = false
 
-  if (moved) {
-    // Every row needs its own dates, so it is one statement each — sent
-    // together rather than in turn, which makes it one round trip's wait.
-    const results = await Promise.all(
-      rows.map((row) => {
-        const next = cleanDraft(applyChange(draftFrom(row), before, clean, changed))
-        if (next === null) return Promise.resolve({ error: null })
-        return client
-          .from('events')
-          .update(draftColumns(next))
-          .eq('id', row.id)
-          .eq('household_id', householdId)
-      }),
-    )
-    failed = results.some((result) => result.error)
-  } else {
-    // Identical values everywhere, so it is one statement across the series.
-    const result = await client
-      .from('events')
-      .update(draftColumns(clean))
-      .eq('household_id', householdId)
-      .eq('series_id', seriesId)
-    failed = result.error !== null
-  }
+  const results = await Promise.all(
+    rows.map((row) => {
+      const next = cleanDraft(applyChange(draftFrom(row), before, clean, changed))
+      if (next === null) return Promise.resolve({ error: null })
+      return client
+        .from('events')
+        .update(draftColumns(next))
+        .eq('id', row.id)
+        .eq('household_id', householdId)
+    }),
+  )
+  const failed = results.some((result) => result.error)
 
   // Only touched when the faces actually changed. Leaving them alone otherwise
   // is what lets one occurrence keep an extra person the others never had.
@@ -737,6 +724,57 @@ export async function removeEvent(id: string, scope: EditScope = 'one'): Promise
   return true
 }
 
+/**
+ * Puts back an event that was just removed — the Undo on the message.
+ *
+ * It comes back as a **new row with a new id**, not the old one. The old id has
+ * already left a tombstone telling both phones to take it out of Google, and an
+ * id that is both deleted and alive is a race nobody wins. To the household it
+ * is the same event; to Google it is one removed and one added.
+ *
+ * Its place in a run is kept. A reminder whose moment has already gone is not
+ * re-armed, because the server would see it as overdue and buzz straight away.
+ *
+ * Answers to "can you make this?" cannot come back — only the person who gave
+ * one may write it — so the screen asks before removing those instead.
+ */
+export async function restoreEvent(event: CalendarEvent): Promise<boolean> {
+  if (!supabase || !household.id || !auth.userId) return false
+
+  const columns = draftColumns(draftFrom(event))
+  const remindAt = columns.remind_at
+  if (typeof remindAt === 'string' && remindAt <= new Date().toISOString()) {
+    columns.remind_at = null
+  }
+
+  const { data, error } = await supabase
+    .from('events')
+    .insert({
+      ...columns,
+      household_id: household.id,
+      created_by: auth.userId,
+      done_at: event.doneAt,
+      done_by: event.doneBy,
+      series_id: event.seriesId,
+      series_index: event.seriesIndex,
+      series_count: event.seriesCount,
+      series_rule: event.seriesRule,
+    })
+    .select('id')
+
+  if (error || !data) {
+    calendar.error = strings.calendar.saveFailed
+    return false
+  }
+
+  await setAttendees(
+    (data as { id: string }[]).map((row) => row.id),
+    event.attendees,
+  )
+  await loadEvents()
+  return true
+}
+
 /** Ticks a reminder off, or puts it back. Events have nothing to tick. */
 export async function setDone(id: string, done: boolean): Promise<void> {
   if (!supabase || !household.id || !auth.userId) return
@@ -827,6 +865,7 @@ export function clearCalendar(): void {
   calendar.tombstones = []
   calendar.error = null
   calendar.loading = false
+  calendar.loaded = false
   calendar.from = todayKey()
   calendar.to = todayKey()
 }

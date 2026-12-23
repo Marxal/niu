@@ -52,7 +52,7 @@
     name: string
     /** Stored icon value: a line slug, or a hand-picked 'kind:value'. */
     icon?: string | null
-    /** The item's emoji, used by the Emoji and Inked icon styles. */
+    /** The item's emoji, used by the Emoji, Inked and 3D icon styles. */
     emoji?: string | null
     /** Tile grid, or a single full-width row. */
     layout?: 'tile' | 'row'

@@ -113,12 +113,16 @@ self.addEventListener('push', (event) => {
  * which is which. So we look for an existing window first and only open one as
  * a last resort.
  *
+ * The '/asked' on the end is for a phone that has taken the calendar out of its
+ * menu: it still opens there, because a question needs somewhere to be answered.
+ * See FROM_NOTIFICATION in src/lib/menu.ts.
+ *
  * The URL is built from the worker's own scope rather than hard-coded, for the
  * same reason vite.config.ts uses a relative base — nothing in this project
  * knows the folder it is served from.
  */
 async function openCalendar() {
-  const url = self.registration.scope + '#/calendar'
+  const url = self.registration.scope + '#/calendar/asked'
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
 
   for (const client of windows) {

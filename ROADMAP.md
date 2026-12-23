@@ -3912,3 +3912,148 @@ database change.
 5. Copy a list with several lines from a message and paste it into the field.
 6. Add something, then tap **Undo**.
 7. Tap the order button, choose **By category**: the list gets headings.
+
+## Round 24 — The calendar, rebuilt around using it
+
+**Branch:** `claude/calendar-ux-ui-overhaul-c45446`. Marçal asked for the calendar to
+be more practical, intuitive and pleasant: how it looks, how things are added, how
+they are shared. No database change, no new notification, no new dependency.
+
+### What was wrong
+
+- **A bug that damaged data.** Editing one of a series and choosing "all" moved every
+  one of them onto the same day. Even a rename did it. Fixed, with a test. A series
+  already hit by it stays on one day: remove it and add it again.
+- Changing only the reminder on a series saved it on one and not the rest.
+- If a save failed, the sheet had already closed and what you wrote was gone. Tapping
+  outside it, or going back, also threw it away without a word.
+- "Today" went stale if the app was left open overnight.
+- Days in quiet weeks were 28px tall, too small for a thumb.
+- The form did not fit on the screen, and every card repeated its date.
+
+### What changed
+
+- **Type it as you would say it.** "Dinner with Anna friday 18:30" fills in the day,
+  the time and the person. English, Catalan, Spanish and Swedish.
+  (`quick-add.ts`, `draft-edit.ts`, both tested)
+- **One Add button**, with Event / Task inside. The rare options are a row of
+  buttons that show their value. Typing the name of something you have had before
+  offers the same again.
+- **Month, Week and List.** List is everything ahead, with a search. The app opens on
+  the view you last used. Tap the month's name to jump to any month.
+- **Month:** every day is a full thumb tall, weekends are tinted, past days quieter,
+  and "Coming up" always follows the day.
+- **Cards:** time in its own column, "Now" on what is happening, faded when over.
+- **Clashes** are mentioned in the sheet and on a question you have been asked.
+- **Share** and **Copy** on every event. Copy lands a week later.
+- **Undo** on removing. A series, or an event with answers, has none.
+- **Back** closes the sheet and asks first if you had written something.
+- After saving, the calendar goes to the day the event landed on.
+
+`EventSheet.svelte` was 1,300 lines and is now six smaller files.
+
+### Earlier decisions this changes
+
+- The date is no longer on a card whose heading already says it (round 13).
+- One Add button instead of Event and Task side by side.
+- Removing a single event no longer asks "Remove this?"; it offers Undo.
+
+### Worth knowing
+
+- The "add to your calendar" link in a shared event is a Google address that is
+  widely used but not officially documented. If it ever stops, the text still works.
+- Undo writes the event back as a new one, so Google sees one removed and one added.
+- Tested against made-up data at 412×915, light and dark. Not tested on a real phone:
+  Android's own share menu, the keyboard, the back gesture, and live updates.
+
+### How to test it
+
+1. **Calendar → Add.** Type `Dinner friday 18:30`. The line under it says what it
+   understood. Tap **Add**: the calendar goes to Friday.
+2. Tap that dinner, then **Share**, and send it to yourself. Tap the link in it.
+3. Tap it again, **Remove**, then **Undo**.
+4. Add `Test tomorrow every week`, open it, **Edit**, rename it, save, **All 10**.
+   Swipe through the months: each stays on its own week. Then remove all ten.
+5. Tap **Add**, write something, and swipe back. It asks before throwing it away.
+6. **List**, and search for a name or a place.
+7. Tap the month's name and jump to next summer. **Today** brings you back.
+8. Hold a day in the month: the form opens on that day.
+
+## Round 25 — Google's 3D icons
+
+**Branch:** `claude/ecstatic-bell-9483ed`. Marçal asked whether Google's icons, the ones
+in Bito Mini, are more complete than ours. They aren't: like OpenMoji they are emoji, and
+there is no emoji for yoghurt, flour or shampoo. But they look good, so they are here as
+a fourth style. No database change.
+
+### What changed
+
+- **Settings → Appearance → Icons** offers Lines / Emoji / Inked / **3D**. Lines is still the default.
+- **Change icon** has a 3D tab, and its search shows 3D matches too. A 3D picture picked
+  for one item stays 3D whatever the style, like the others.
+- **144 pictures** in `public/noto/`, the same list as Inked. 737 kB in total, none of it
+  in the JavaScript, and each loads only when it scrolls into view.
+- **`scripts/fetch-noto.mjs`** (new) downloads them. **`scripts/emoji-sources.mjs`** (new)
+  is the list of emoji it shares with the OpenMoji script.
+- Licence: free, also if Niu is ever sold. Details in `docs/NOTO.md`.
+
+### Worth knowing
+
+- 3D covers the 212 products (of 569) that have an emoji. The other 357 keep their line
+  drawing, exactly as in Emoji and Inked. More line drawings is what would fix that.
+- The style is per phone, but an icon picked for one item is shared. A phone still on the
+  old version shows a letter for a 3D pick until the app is reloaded.
+
+### How to test it
+
+1. Close Niu fully and open it again.
+2. **Settings → Appearance → Icons → 3D.**
+3. **Shopping:** apples, eggs and cheese are 3D; yoghurt and flour are still lines.
+4. Long-press a tile → **Change icon** → **3D** → pick one. It changes on the tile.
+5. In the same sheet, type `cheese`. Four sections: Lines, Emoji, Inked, 3D.
+6. **Settings → Appearance → Icons → Lines.** The icon you picked in step 4 stays 3D.
+
+## Round 26 — Settings rebuilt, and a menu you arrange yourself
+
+**Branch:** `claude/preferences-ui-reorganization-36d1be`. Finishes the backlog round 21
+left: Settings reorganised, and tabs that can be reordered or switched off. No database
+change.
+
+### What changed
+
+- **Settings is one short page** instead of a long scroll: Your home, Your menu, This
+  phone, Account. Each row says what it is set to now, and opens a page of its own.
+  Android's back button steps out of a page.
+- **Your menu** (`src/components/MenuCard.svelte`) — drag a row by its dots to reorder,
+  tap its name for that tab's options, use the switch to hide it. Niu opens on the top one.
+  The last tab can't be switched off. Arrow keys work on the dots too.
+- **`src/lib/menu.ts`** (new, tested) — the rules: order and hidden tabs are kept
+  separately, so a tab switched back on returns to its old place.
+- Stored in `niu.prefs`, so it is **per phone**. Hiding a tab deletes nothing, and
+  everything keeps syncing behind it.
+- **Meals off also takes dishes out of Shopping** on that phone: the Dishes category, the
+  dishes in search, and "add to a dish".
+- **Calendar off still opens from a notification** (`public/sw.js`), so a request to
+  confirm can always be answered.
+- **Notifications** is one switch instead of a card of four paragraphs. Yes/no options
+  are switches everywhere, and the explanations are shorter.
+- Shared pieces, so the pages match: `Segmented`, `SettingsGroup`, `SettingsRow`,
+  `SwitchTrack`, `Chevron`, and one small file per page.
+
+### Worth knowing
+
+With the calendar off, the badge counting events to confirm goes with it. A phone with
+the calendar *and* notifications off won't hear about a request at all.
+
+### How to test it
+
+1. Tap your face, bottom right. Drag **Calendar** to the top by its dots. The bar
+   underneath changes as you let go.
+2. Close Niu completely and open it: it opens on the calendar.
+3. Back in Settings, switch **Meals** off. It leaves the bar, and the Dishes category
+   leaves Shopping. Switch it on: it returns to the same place.
+4. Switch off two tabs. The last switch goes pale and can't be tapped.
+5. Tap the word **Shopping** in the menu: list order, tile size and shops are there. The
+   phone's back button returns to Settings.
+6. Tap **Appearance**, then **Household**, and check everything you used is there.
+7. Check **Notifications** still shows the state this phone had before.

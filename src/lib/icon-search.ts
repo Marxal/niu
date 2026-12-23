@@ -91,16 +91,17 @@ function hits(index: Keywords, query: string): string[] {
  * everything — the picker shows its full grids in that case, and returning 150
  * results for "" would just be a slower way to draw the same thing.
  *
- * The `inked` list is the emoji list filtered to the ones we ship a drawing
- * for; the caller passes that set in rather than this module importing it, so
- * the module stays free of anything that touches `import.meta.env`.
+ * The `inked` and `noto` lists are the emoji list filtered to the ones we ship a
+ * picture for; the caller passes those sets in rather than this module importing
+ * them, so the module stays free of anything that touches `import.meta.env`.
  */
 export function searchIcons(
   query: string,
   inkedAvailable: ReadonlySet<string>,
-): { line: string[]; emoji: string[]; inked: string[] } {
+  notoAvailable: ReadonlySet<string>,
+): { line: string[]; emoji: string[]; inked: string[]; noto: string[] } {
   const trimmed = query.trim()
-  if (trimmed === '') return { line: [], emoji: [], inked: [] }
+  if (trimmed === '') return { line: [], emoji: [], inked: [], noto: [] }
 
   const emoji = hits(INDEX.emoji, trimmed)
 
@@ -108,6 +109,7 @@ export function searchIcons(
     line: hits(INDEX.line, trimmed),
     emoji,
     inked: emoji.filter((glyph) => inkedAvailable.has(glyph)),
+    noto: emoji.filter((glyph) => notoAvailable.has(glyph)),
   }
 }
 

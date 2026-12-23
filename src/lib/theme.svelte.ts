@@ -15,7 +15,16 @@
  * and a theme preference is never worth breaking the app for.
  */
 
+import { strings } from './strings'
+
 export type ThemeChoice = 'system' | 'light' | 'dark'
+
+/** The three, labelled, in the order they are offered. */
+export const THEMES: readonly { id: ThemeChoice; label: string }[] = [
+  { id: 'system', label: strings.theme.system },
+  { id: 'light', label: strings.theme.light },
+  { id: 'dark', label: strings.theme.dark },
+]
 
 const STORAGE_KEY = 'niu.theme'
 

@@ -176,6 +176,7 @@ export type EditableField =
   | 'notes'
   | 'colour'
   | 'attendees'
+  | 'remind'
 
 /**
  * Which fields an edit actually changed.
@@ -202,6 +203,7 @@ export function draftChanges(before: EventDraft, after: EventDraft): Set<Editabl
   if (before.notes.trim() !== after.notes.trim()) changed.add('notes')
   if (before.colour !== after.colour) changed.add('colour')
   if (!sameSet(before.attendees, after.attendees)) changed.add('attendees')
+  if (before.remind !== after.remind) changed.add('remind')
 
   return changed
 }
@@ -268,5 +270,6 @@ export function applyChange(
     notes: changed.has('notes') ? after.notes : occurrence.notes,
     colour: changed.has('colour') ? after.colour : occurrence.colour,
     attendees: changed.has('attendees') ? [...after.attendees] : [...occurrence.attendees],
+    remind: changed.has('remind') ? after.remind : occurrence.remind,
   }
 }

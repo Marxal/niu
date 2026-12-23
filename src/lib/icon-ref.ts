@@ -1,21 +1,22 @@
 /*
- * What "the icon for this item" can mean, now that there are three ways to draw
+ * What "the icon for this item" can mean, now that there are four ways to draw
  * one.
  *
  * An item's icon starts life as a bare line-drawing slug from icons.ts — that is
  * what the seed catalogue carries and what a newly typed word gets (null, then a
  * letter). On top of that a household can pick something by hand, and since
  * round 6 that pick can be a line drawing, one of the phone's emoji, or an
- * OpenMoji drawing. So the stored value grew a prefix:
+ * OpenMoji drawing — and since round 25, one of Google's 3D pictures. So the stored value grew a prefix:
  *
  *   'carrot'          the item's own line drawing (no prefix, never written by
  *                     the picker — this is the default it starts from)
  *   'line:carrot'     someone chose that line drawing
  *   'emoji:🥕'        someone chose the phone's own emoji
  *   'inked:🥕'        someone chose the OpenMoji drawing of it
+ *   'noto:🥕'         someone chose Google's 3D picture of it
  *
  * The prefix is what separates a default from a choice, and that distinction is
- * the whole point: the icon *style* preference (Lines / Emoji / Inked) may
+ * the whole point: the icon *style* preference (Lines / Emoji / Inked / 3D) may
  * reinterpret a default — showing an item's emoji instead of its line drawing —
  * but it must never override a picture someone deliberately picked for one item.
  *
@@ -24,17 +25,17 @@
  * is exactly the kind of thing that should be tested rather than eyeballed.
  */
 
-export type IconKind = 'line' | 'emoji' | 'inked'
+export type IconKind = 'line' | 'emoji' | 'inked' | 'noto'
 
 export interface IconRef {
   kind: IconKind
-  /** A slug for 'line'; the emoji character for the other two. */
+  /** A slug for 'line'; the emoji character for the others. */
   value: string
   /** True when someone picked this by hand, so the style must not override it. */
   explicit: boolean
 }
 
-const PREFIXES: readonly IconKind[] = ['line', 'emoji', 'inked']
+const PREFIXES: readonly IconKind[] = ['line', 'emoji', 'inked', 'noto']
 
 /**
  * Reads a stored icon value. Null, empty, or anything unrecognised comes back

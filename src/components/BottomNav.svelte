@@ -16,7 +16,9 @@
    - Each tab is a real <a href="#/…">, not a button. That means the Android back
      button steps back through tabs, and a long-press offers "open in new tab" like
      any link. Navigation is the URL changing; this component never sets state.
-   - Every tab is at least --tap-min (48px) tall and takes an equal third of the
+   - Which tabs, and in what order, is this phone's own choice (round 26, see
+     menu.ts). They share the width equally, however many are left.
+   - Every tab is at least --tap-min (48px) tall and takes an equal share of the
      width, so there's no small target near the screen edge.
    - It sits above the gesture bar: the bar's own height plus
      env(safe-area-inset-bottom) as padding, so nothing lands under the system UI.
@@ -24,7 +26,8 @@
 <script lang="ts">
   import { calendar } from '../lib/calendar.svelte'
   import { people } from '../lib/people.svelte'
-  import { TABS, hrefFor, type RouteId, type TabId } from '../lib/router'
+  import { hrefFor, type RouteId, type TabId } from '../lib/router'
+  import { prefs } from '../lib/prefs.svelte'
   import { strings } from '../lib/strings'
   import PersonAvatar from './PersonAvatar.svelte'
   import TabIcon from './TabIcon.svelte'
@@ -46,8 +49,8 @@
   })
 </script>
 
-<nav class="nav" aria-label={strings.nav.label}>
-  {#each TABS as tab (tab.id)}
+<nav class="nav" aria-label={strings.nav.label} style="--tabs: {prefs.tabs.length}">
+  {#each prefs.tabs as tab (tab.id)}
     {@const active = route === tab.id}
     <a
       class="tab"
@@ -88,11 +91,11 @@
 </nav>
 
 <style>
-  /* Three equal tabs and a narrower fourth slot for your face. `auto` on the
-     last column is what keeps the three dominant. */
+  /* Equal tabs and a narrower last slot for your face. `auto` on the last
+     column is what keeps the tabs dominant. */
   .nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr) auto;
+    grid-template-columns: repeat(var(--tabs), 1fr) auto;
     background: var(--color-surface);
     box-shadow: var(--shadow-nav);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -187,8 +190,8 @@
     min-height: var(--nav-height);
     padding: 0 var(--space-3) 0 var(--space-2);
     text-decoration: none;
-    /* A hairline rather than a gap: it says "this one is not one of those
-       three" without spending width saying it. */
+    /* A hairline rather than a gap: it says "this one is not one of
+       those" without spending width saying it. */
     border-left: 1px solid var(--color-border);
   }
 

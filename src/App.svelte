@@ -18,7 +18,7 @@
   import SettingsScreen from './screens/SettingsScreen.svelte'
   import ShoppingScreen from './screens/ShoppingScreen.svelte'
   import SignInScreen from './screens/SignInScreen.svelte'
-  import { TABS, parseRoute, parseSubRoute, type RouteId, type TabId } from './lib/router'
+  import { parseRoute, parseSubRoute, type RouteId, type TabId } from './lib/router'
   import { shell } from './lib/shell.svelte'
   import { auth, watchAuth } from './lib/auth.svelte'
   import { clearHousehold, household, loadHousehold } from './lib/household.svelte'
@@ -34,27 +34,32 @@
   import { watchKeyboard } from './lib/keyboard'
   import { watchTheme } from './lib/theme.svelte'
   import { loadDismissed } from './lib/dismissed.svelte'
-  import { loadPrefs } from './lib/prefs.svelte'
+  import { loadPrefs, prefs } from './lib/prefs.svelte'
+  import { shownRoute } from './lib/menu'
 
-  let route = $state<RouteId>(parseRoute(location.hash))
-  /** The segment after the route: 'dishes' under Meals, otherwise nothing. */
-  let sub = $state<string | null>(parseSubRoute(location.hash))
+  let hash = $state(location.hash)
 
-  // Where the close button in Settings sends you back to.
-  let lastTab = $state<TabId>('shopping')
+  /** The first tab in this phone's menu: where Niu opens, and the fallback. */
+  let home = $derived<TabId>(prefs.tabs[0]?.id ?? 'shopping')
+  /** The segment after the route: 'dishes' under Meals, a page under Settings. */
+  let sub = $derived(parseSubRoute(hash))
+  let route = $derived<RouteId>(shownRoute(parseRoute(hash, home), sub, prefs.tabs))
+
+  // Where tapping your own face in Settings sends you back to. Checked against
+  // the menu on the way out, because Settings is where a tab gets switched off.
+  let lastTab = $state<TabId | null>(null)
+  let backTo = $derived(prefs.tabs.find((tab) => tab.id === lastTab)?.id ?? home)
 
   $effect(() => {
     const sync = () => {
-      route = parseRoute(location.hash)
-      sub = parseSubRoute(location.hash)
+      hash = location.hash
     }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   })
 
   $effect(() => {
-    const tab = TABS.find((t) => t.id === route)
-    if (tab) lastTab = tab.id
+    if (route !== 'settings') lastTab = route
   })
 
   // Applies the stored light/dark choice, and keeps following the phone's own
@@ -206,7 +211,7 @@
         {:else if route === 'calendar'}
           <CalendarScreen />
         {:else}
-          <SettingsScreen />
+          <SettingsScreen page={sub} />
         {/if}
       </div>
     </main>
@@ -214,7 +219,7 @@
     <!-- Out of the way while a screen says so — which today means while the
          shopping search is running. See shell.svelte.ts. -->
     {#if !shell.navHidden}
-      <BottomNav {route} backTo={lastTab} />
+      <BottomNav {route} {backTo} />
     {/if}
   </div>
 {/if}
