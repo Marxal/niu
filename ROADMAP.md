@@ -3913,7 +3913,73 @@ database change.
 6. Add something, then tap **Undo**.
 7. Tap the order button, choose **By category**: the list gets headings.
 
-## Round 24 — Settings rebuilt, and a menu you arrange yourself
+## Round 24 — The calendar, rebuilt around using it
+
+**Branch:** `claude/calendar-ux-ui-overhaul-c45446`. Marçal asked for the calendar to
+be more practical, intuitive and pleasant: how it looks, how things are added, how
+they are shared. No database change, no new notification, no new dependency.
+
+### What was wrong
+
+- **A bug that damaged data.** Editing one of a series and choosing "all" moved every
+  one of them onto the same day. Even a rename did it. Fixed, with a test. A series
+  already hit by it stays on one day: remove it and add it again.
+- Changing only the reminder on a series saved it on one and not the rest.
+- If a save failed, the sheet had already closed and what you wrote was gone. Tapping
+  outside it, or going back, also threw it away without a word.
+- "Today" went stale if the app was left open overnight.
+- Days in quiet weeks were 28px tall, too small for a thumb.
+- The form did not fit on the screen, and every card repeated its date.
+
+### What changed
+
+- **Type it as you would say it.** "Dinner with Anna friday 18:30" fills in the day,
+  the time and the person. English, Catalan, Spanish and Swedish.
+  (`quick-add.ts`, `draft-edit.ts`, both tested)
+- **One Add button**, with Event / Task inside. The rare options are a row of
+  buttons that show their value. Typing the name of something you have had before
+  offers the same again.
+- **Month, Week and List.** List is everything ahead, with a search. The app opens on
+  the view you last used. Tap the month's name to jump to any month.
+- **Month:** every day is a full thumb tall, weekends are tinted, past days quieter,
+  and "Coming up" always follows the day.
+- **Cards:** time in its own column, "Now" on what is happening, faded when over.
+- **Clashes** are mentioned in the sheet and on a question you have been asked.
+- **Share** and **Copy** on every event. Copy lands a week later.
+- **Undo** on removing. A series, or an event with answers, has none.
+- **Back** closes the sheet and asks first if you had written something.
+- After saving, the calendar goes to the day the event landed on.
+
+`EventSheet.svelte` was 1,300 lines and is now six smaller files.
+
+### Earlier decisions this changes
+
+- The date is no longer on a card whose heading already says it (round 13).
+- One Add button instead of Event and Task side by side.
+- Removing a single event no longer asks "Remove this?"; it offers Undo.
+
+### Worth knowing
+
+- The "add to your calendar" link in a shared event is a Google address that is
+  widely used but not officially documented. If it ever stops, the text still works.
+- Undo writes the event back as a new one, so Google sees one removed and one added.
+- Tested against made-up data at 412×915, light and dark. Not tested on a real phone:
+  Android's own share menu, the keyboard, the back gesture, and live updates.
+
+### How to test it
+
+1. **Calendar → Add.** Type `Dinner friday 18:30`. The line under it says what it
+   understood. Tap **Add**: the calendar goes to Friday.
+2. Tap that dinner, then **Share**, and send it to yourself. Tap the link in it.
+3. Tap it again, **Remove**, then **Undo**.
+4. Add `Test tomorrow every week`, open it, **Edit**, rename it, save, **All 10**.
+   Swipe through the months: each stays on its own week. Then remove all ten.
+5. Tap **Add**, write something, and swipe back. It asks before throwing it away.
+6. **List**, and search for a name or a place.
+7. Tap the month's name and jump to next summer. **Today** brings you back.
+8. Hold a day in the month: the form opens on that day.
+
+## Round 26 — Settings rebuilt, and a menu you arrange yourself
 
 **Branch:** `claude/preferences-ui-reorganization-36d1be`. Finishes the backlog round 21
 left: Settings reorganised, and tabs that can be reordered or switched off. No database

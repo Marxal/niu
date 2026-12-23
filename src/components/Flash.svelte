@@ -21,7 +21,9 @@
   reports something you can see and reverse yourself — a tile greyed out, four
   things added to a list you are looking at — and those stay wordless.
 
-  A message that fails that test does not get a button.
+  A message that fails that test does not get a button. Removing a calendar event
+  (round 24) passes it, and asks for longer on screen: with Undo there, it no
+  longer asks "are you sure?" first, so the message is the only safety net.
 
   role="status" rather than role="alert" — a screen reader should mention it at
   the next pause, not interrupt whatever it was reading.
@@ -33,6 +35,7 @@
     action,
     onAction,
     onDone,
+    showMs = 2800,
   }: {
     message: string
     /** 'bad' for a failure — same shape, different colour. */
@@ -41,13 +44,12 @@
     action?: string | undefined
     onAction?: (() => void) | undefined
     onDone: () => void
+    /** Long enough to read a short sentence, short enough not to linger. */
+    showMs?: number
   } = $props()
 
-  /** Long enough to read a short sentence, short enough not to linger. */
-  const SHOW_MS = 2800
-
   $effect(() => {
-    const timer = setTimeout(onDone, SHOW_MS)
+    const timer = setTimeout(onDone, showMs)
     return () => clearTimeout(timer)
   })
 </script>

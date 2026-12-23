@@ -1,5 +1,5 @@
 <!--
-  Your menu: the bottom bar, as a list you can rearrange (round 24).
+  Your menu: the bottom bar, as a list you can rearrange (round 26).
 
   Each row has three separate jobs, side by side, the way Android's own settings
   do it: the grip moves it, the middle opens that tab's options, and the switch

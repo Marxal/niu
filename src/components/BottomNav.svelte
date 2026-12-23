@@ -16,7 +16,7 @@
    - Each tab is a real <a href="#/…">, not a button. That means the Android back
      button steps back through tabs, and a long-press offers "open in new tab" like
      any link. Navigation is the URL changing; this component never sets state.
-   - Which tabs, and in what order, is this phone's own choice (round 24, see
+   - Which tabs, and in what order, is this phone's own choice (round 26, see
      menu.ts). They share the width equally, however many are left.
    - Every tab is at least --tap-min (48px) tall and takes an equal share of the
      width, so there's no small target near the screen edge.

@@ -9,7 +9,7 @@
 
   A switch says whether by itself, which is why Google's event editor uses one
   for exactly this question and why round 13 brought one in. The event
-  sheet uses it, and since round 24 so does Settings.
+  sheet uses it, and since round 26 so does Settings.
 
   It is a real `<button role="switch">` rather than a checkbox, because the whole
   row is the tap target and 48px of it should be, not the 20px track on the end.

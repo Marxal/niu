@@ -1,6 +1,6 @@
 /*
  * Device-local display preferences: how tiles are drawn and how densely, and
- * since round 24 which tabs the bottom bar has and in what order.
+ * since round 26 which tabs the bottom bar has and in what order.
  *
  * These are per-device on purpose, not per-household. Two people can reasonably
  * want different densities on different-sized phones, and nothing here changes
@@ -53,6 +53,9 @@ export const SORT_MODES: { id: SortMode; label: string }[] = [
   { id: 'most-bought', label: strings.prefs.sortMostBought },
 ]
 
+/** Which way of looking at the calendar this phone was last left on. */
+export type CalendarView = 'month' | 'week' | 'list'
+
 const STORAGE_KEY = 'niu.prefs'
 
 interface StoredPrefs {
@@ -91,6 +94,9 @@ interface StoredPrefs {
    */
   menuOrder: TabId[]
   menuOff: TabId[]
+  /** Remembered rather than set in Settings: the switch is on the screen, and
+   *  the view you left it on is the one you want back. */
+  calendarView: CalendarView
 }
 
 const DEFAULTS: StoredPrefs = {
@@ -102,6 +108,7 @@ const DEFAULTS: StoredPrefs = {
   askConfirm: false,
   menuOrder: readOrder(null),
   menuOff: [],
+  calendarView: 'month',
 }
 
 function isIconStyle(v: unknown): v is IconStyle {
@@ -126,6 +133,10 @@ function isSortMode(v: unknown): v is SortMode {
   return v === 'shop-order' || v === 'recent' || v === 'category' || v === 'most-bought'
 }
 
+function isCalendarView(v: unknown): v is CalendarView {
+  return v === 'month' || v === 'week' || v === 'list'
+}
+
 function read(): StoredPrefs {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -144,6 +155,7 @@ function read(): StoredPrefs {
       askConfirm: obj.askConfirm === true,
       menuOrder: readOrder(obj.menuOrder),
       menuOff: readOff(obj.menuOff),
+      calendarView: isCalendarView(obj.calendarView) ? obj.calendarView : DEFAULTS.calendarView,
     }
   } catch {
     // Unreadable, unparseable, or storage refused. Defaults are always valid.
@@ -162,6 +174,7 @@ class PrefsState {
   menuOff = $state<TabId[]>(DEFAULTS.menuOff)
   /** What the bottom bar shows, in order. The first one is where Niu opens. */
   tabs = $derived(visibleTabs(this.menuOrder, this.menuOff))
+  calendarView = $state<CalendarView>(DEFAULTS.calendarView)
 }
 
 export const prefs = new PrefsState()
@@ -179,6 +192,7 @@ function save(): void {
         askConfirm: prefs.askConfirm,
         menuOrder: prefs.menuOrder,
         menuOff: prefs.menuOff,
+        calendarView: prefs.calendarView,
       }),
     )
   } catch {
@@ -197,6 +211,7 @@ export function loadPrefs(): void {
   prefs.askConfirm = stored.askConfirm
   prefs.menuOrder = stored.menuOrder
   prefs.menuOff = stored.menuOff
+  prefs.calendarView = stored.calendarView
 }
 
 export function setIconStyle(style: IconStyle): void {
@@ -239,5 +254,10 @@ export function setMenuPosition(id: TabId, to: number): void {
 /** Shows or hides a tab on this phone. Hiding the last one does nothing. */
 export function setMenuTab(id: TabId, on: boolean): void {
   prefs.menuOff = setTab(prefs.menuOff, id, on)
+  save()
+}
+
+export function setCalendarView(view: CalendarView): void {
+  prefs.calendarView = view
   save()
 }

@@ -1,7 +1,7 @@
 <!--
   Phone notifications, as one switch.
 
-  It was a card of four paragraphs until round 24. The three things it has to
+  It was a card of four paragraphs until round 26. The three things it has to
   get across still fit under a switch:
 
   1. **Two things buzz, and only two** — being asked to confirm, and the answer

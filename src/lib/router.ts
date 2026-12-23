@@ -16,7 +16,7 @@
  * than a fourth tab because the library is the raw material for the plan, not a
  * peer of it — and because going back from it should return you to the plan,
  * which the hash history does for free. Settings uses the same thing for its
- * pages since round 24: `#/settings/shopping`.
+ * pages since round 26: `#/settings/shopping`.
  */
 
 import { strings } from './strings'

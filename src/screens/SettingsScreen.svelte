@@ -1,7 +1,7 @@
 <!--
   Settings: one short page, and a page behind each thing on it.
 
-  Until round 24 this was a single scroll of every option in the app. Now the
+  Until round 26 this was a single scroll of every option in the app. Now the
   first page is what you came for — who lives here, your menu, this phone — with
   what each is set to written under its name. The options for a tab live behind
   that tab's own row in the menu, so there is one place to look for each.

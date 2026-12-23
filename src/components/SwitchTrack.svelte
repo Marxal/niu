@@ -1,7 +1,7 @@
 <!--
   The track and knob of a switch, and only that: a picture, not a control.
 
-  Out of Toggle.svelte in round 24, because the menu in Settings needs a switch
+  Out of Toggle.svelte in round 26, because the menu in Settings needs a switch
   whose label is a separate link beside it, and two drawings of one switch would
   drift apart. Whoever uses this owns the button around it.
 -->

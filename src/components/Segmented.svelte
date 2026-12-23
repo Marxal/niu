@@ -1,6 +1,6 @@
 <!--
   Pick one of a few: a title, an optional line under it, and the choices side by
-  side. Settings had this written out by hand six times before round 24.
+  side. Settings had this written out by hand six times before round 26.
 
   Generic over the value's type, so `onpick` hands back a ThemeChoice or a
   SortMode rather than a bare string.
