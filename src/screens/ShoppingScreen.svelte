@@ -255,8 +255,12 @@
    * Unlike a grocery tile, a dish tile is never taken out of the grid for being
    * "already on the list": a dish is not on the list, its ingredients are, and
    * half of them being there is a perfectly good reason to tap it again.
+   *
+   * Empty too when this phone has Meals switched off: dishes are written there,
+   * so without it they are tiles nobody can open or change.
    */
-  let dishTiles = $derived(dishPicks(dishes.all, strings.dishes.categoryName))
+  let mealsOn = $derived(!prefs.menuOff.includes('meals'))
+  let dishTiles = $derived(mealsOn ? dishPicks(dishes.all, strings.dishes.categoryName) : [])
 
   let suggestions = $derived(suggestedPicks(pickerItems, shopping.onList))
 
@@ -889,30 +893,32 @@
     <div class="confirm" role="dialog" aria-modal="true" aria-label={strings.shopping.tileMenuTitle}>
       <h2>{tileMenu.name}</h2>
       <div class="menu">
-        <button
-          class="menu-item"
-          onclick={() => {
-            pendingDish = tileMenu
-            tileMenu = null
-          }}
-        >
-          <svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        {#if mealsOn}
+          <button
+            class="menu-item"
+            onclick={() => {
+              pendingDish = tileMenu
+              tileMenu = null
+            }}
           >
-            <path d="M4 11h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4Z" />
-            <path d="M3 11h18" />
-            <path d="m9 7 1.5-2M14 7l1.5-2" />
-          </svg>
-          {strings.shopping.addToDish}
-        </button>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 11h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4Z" />
+              <path d="M3 11h18" />
+              <path d="m9 7 1.5-2M14 7l1.5-2" />
+            </svg>
+            {strings.shopping.addToDish}
+          </button>
+        {/if}
         <button
           class="menu-item"
           onclick={() => {

@@ -8,23 +8,27 @@
   to know which one you are looking at.
 
   A switch says whether by itself, which is why Google's event editor uses one
-  for exactly this question and why round 13 brought one in. Two places use it:
-  All day, and whether to send the event round for confirmation.
+  for exactly this question and why round 13 brought one in. The event
+  sheet uses it, and since round 24 so does Settings.
 
   It is a real `<button role="switch">` rather than a checkbox, because the whole
   row is the tap target and 48px of it should be, not the 20px track on the end.
 -->
 <script lang="ts">
+  import SwitchTrack from './SwitchTrack.svelte'
+
   let {
     label,
     on,
     hint = null,
+    disabled = false,
     onchange,
   }: {
     label: string
     on: boolean
     /** A quiet line under the label, when the switch needs a word of context. */
     hint?: string | null
+    disabled?: boolean
     onchange: (on: boolean) => void
   } = $props()
 </script>
@@ -34,13 +38,14 @@
   type="button"
   role="switch"
   aria-checked={on}
+  {disabled}
   onclick={() => onchange(!on)}
 >
   <span class="text">
     <span class="label">{label}</span>
     {#if hint}<span class="hint">{hint}</span>{/if}
   </span>
-  <span class="track" class:on aria-hidden="true"><span class="knob"></span></span>
+  <span class="track-slot"><SwitchTrack {on} /></span>
 </button>
 
 <style>
@@ -65,51 +70,23 @@
     min-width: 0;
   }
 
+  .track-slot {
+    flex: none;
+    display: flex;
+  }
+
   .label {
     font-size: var(--text-base);
   }
 
   .hint {
     font-size: var(--text-sm);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
   }
 
-  .track {
-    flex: none;
-    position: relative;
-    width: 2.75rem;
-    height: 1.625rem;
-    border-radius: var(--radius-full);
-    background: var(--color-surface-sunken);
-    box-shadow: inset 0 0 0 1px var(--color-border-strong);
-    transition: background var(--dur-fast) var(--ease);
-  }
-
-  .track.on {
-    background: var(--color-tab-calendar);
-    box-shadow: none;
-  }
-
-  .knob {
-    position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-1);
-    transition: transform var(--dur-fast) var(--ease);
-  }
-
-  .track.on .knob {
-    transform: translateX(1.125rem);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .knob {
-      transition: none;
-    }
+  /* Not the hint: when a switch can't be used, that line is saying why. */
+  .toggle:disabled .label,
+  .toggle:disabled .track-slot {
+    opacity: 0.5;
   }
 </style>

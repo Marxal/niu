@@ -3912,3 +3912,48 @@ database change.
 5. Copy a list with several lines from a message and paste it into the field.
 6. Add something, then tap **Undo**.
 7. Tap the order button, choose **By category**: the list gets headings.
+
+## Round 24 — Settings rebuilt, and a menu you arrange yourself
+
+**Branch:** `claude/preferences-ui-reorganization-36d1be`. Finishes the backlog round 21
+left: Settings reorganised, and tabs that can be reordered or switched off. No database
+change.
+
+### What changed
+
+- **Settings is one short page** instead of a long scroll: Your home, Your menu, This
+  phone, Account. Each row says what it is set to now, and opens a page of its own.
+  Android's back button steps out of a page.
+- **Your menu** (`src/components/MenuCard.svelte`) — drag a row by its dots to reorder,
+  tap its name for that tab's options, use the switch to hide it. Niu opens on the top one.
+  The last tab can't be switched off. Arrow keys work on the dots too.
+- **`src/lib/menu.ts`** (new, tested) — the rules: order and hidden tabs are kept
+  separately, so a tab switched back on returns to its old place.
+- Stored in `niu.prefs`, so it is **per phone**. Hiding a tab deletes nothing, and
+  everything keeps syncing behind it.
+- **Meals off also takes dishes out of Shopping** on that phone: the Dishes category, the
+  dishes in search, and "add to a dish".
+- **Calendar off still opens from a notification** (`public/sw.js`), so a request to
+  confirm can always be answered.
+- **Notifications** is one switch instead of a card of four paragraphs. Yes/no options
+  are switches everywhere, and the explanations are shorter.
+- Shared pieces, so the pages match: `Segmented`, `SettingsGroup`, `SettingsRow`,
+  `SwitchTrack`, `Chevron`, and one small file per page.
+
+### Worth knowing
+
+With the calendar off, the badge counting events to confirm goes with it. A phone with
+the calendar *and* notifications off won't hear about a request at all.
+
+### How to test it
+
+1. Tap your face, bottom right. Drag **Calendar** to the top by its dots. The bar
+   underneath changes as you let go.
+2. Close Niu completely and open it: it opens on the calendar.
+3. Back in Settings, switch **Meals** off. It leaves the bar, and the Dishes category
+   leaves Shopping. Switch it on: it returns to the same place.
+4. Switch off two tabs. The last switch goes pale and can't be tapped.
+5. Tap the word **Shopping** in the menu: list order, tile size and shops are there. The
+   phone's back button returns to Settings.
+6. Tap **Appearance**, then **Household**, and check everything you used is there.
+7. Check **Notifications** still shows the state this phone had before.

@@ -8,14 +8,15 @@
  * or reopening the installed app on any screen just works. It also means the
  * back button moves between tabs, which is what an Android user expects.
  *
- * Anything unrecognised falls back to Shopping rather than erroring — that's the
+ * Anything unrecognised falls back to the first tab rather than erroring — that's the
  * "fail soft" rule applied to routing.
  *
  * Since round 10 a route can have one sub-segment: `#/meals` is the planner and
  * `#/meals/dishes` is the dish library behind it. It is a second segment rather
  * than a fourth tab because the library is the raw material for the plan, not a
  * peer of it — and because going back from it should return you to the plan,
- * which the hash history does for free.
+ * which the hash history does for free. Settings uses the same thing for its
+ * pages since round 24: `#/settings/shopping`.
  */
 
 import { strings } from './strings'
@@ -59,10 +60,11 @@ function segments(hash: string): string[] {
 /**
  * Turn a `location.hash` into a route id.
  * Accepts '', '#', '#/meals', '#meals', '#/meals/', '#/Meals?x=1'.
+ * The fallback is whichever tab this phone has put first (see menu.ts).
  */
-export function parseRoute(hash: string): RouteId {
+export function parseRoute(hash: string, fallback: RouteId = DEFAULT_ROUTE): RouteId {
   const first = segments(hash)[0] ?? ''
-  return isRoute(first) ? first : DEFAULT_ROUTE
+  return isRoute(first) ? first : fallback
 }
 
 /**
@@ -77,7 +79,7 @@ export function parseSubRoute(hash: string): string | null {
   return segments(hash)[1] ?? null
 }
 
-/** The href to put on a link or nav button for a route. */
-export function hrefFor(route: RouteId): string {
-  return `#/${route}`
+/** The href to put on a link or nav button for a route, or a page inside it. */
+export function hrefFor(route: RouteId, sub?: string): string {
+  return sub ? `#/${route}/${sub}` : `#/${route}`
 }

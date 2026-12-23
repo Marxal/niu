@@ -1,5 +1,6 @@
 /*
- * Device-local display preferences: how tiles are drawn and how densely.
+ * Device-local display preferences: how tiles are drawn and how densely, and
+ * since round 24 which tabs the bottom bar has and in what order.
  *
  * These are per-device on purpose, not per-household. Two people can reasonably
  * want different densities on different-sized phones, and nothing here changes
@@ -14,6 +15,8 @@
  * modes, and a display preference is never worth breaking the app for.
  */
 
+import { moveTab, readOff, readOrder, setTab, visibleTabs } from './menu'
+import type { TabId } from './router'
 import { strings } from './strings'
 
 /**
@@ -81,6 +84,13 @@ interface StoredPrefs {
    * dentist appointment into something the other person has to answer.
    */
   askConfirm: boolean
+  /**
+   * The bottom bar: every tab in the order this phone wants them, and the ones
+   * it has switched off. Per phone like the rest — one person not planning meals
+   * is no reason to take the planner away from the other. See menu.ts.
+   */
+  menuOrder: TabId[]
+  menuOff: TabId[]
 }
 
 const DEFAULTS: StoredPrefs = {
@@ -90,6 +100,8 @@ const DEFAULTS: StoredPrefs = {
   shopId: null,
   weekNumbers: true,
   askConfirm: false,
+  menuOrder: readOrder(null),
+  menuOff: [],
 }
 
 function isIconStyle(v: unknown): v is IconStyle {
@@ -130,6 +142,8 @@ function read(): StoredPrefs {
       // before this existed keeps the default rather than silently opting out.
       weekNumbers: obj.weekNumbers !== false,
       askConfirm: obj.askConfirm === true,
+      menuOrder: readOrder(obj.menuOrder),
+      menuOff: readOff(obj.menuOff),
     }
   } catch {
     // Unreadable, unparseable, or storage refused. Defaults are always valid.
@@ -144,6 +158,10 @@ class PrefsState {
   shopId = $state<string | null>(DEFAULTS.shopId)
   weekNumbers = $state<boolean>(DEFAULTS.weekNumbers)
   askConfirm = $state<boolean>(DEFAULTS.askConfirm)
+  menuOrder = $state<TabId[]>(DEFAULTS.menuOrder)
+  menuOff = $state<TabId[]>(DEFAULTS.menuOff)
+  /** What the bottom bar shows, in order. The first one is where Niu opens. */
+  tabs = $derived(visibleTabs(this.menuOrder, this.menuOff))
 }
 
 export const prefs = new PrefsState()
@@ -159,6 +177,8 @@ function save(): void {
         shopId: prefs.shopId,
         weekNumbers: prefs.weekNumbers,
         askConfirm: prefs.askConfirm,
+        menuOrder: prefs.menuOrder,
+        menuOff: prefs.menuOff,
       }),
     )
   } catch {
@@ -175,6 +195,8 @@ export function loadPrefs(): void {
   prefs.shopId = stored.shopId
   prefs.weekNumbers = stored.weekNumbers
   prefs.askConfirm = stored.askConfirm
+  prefs.menuOrder = stored.menuOrder
+  prefs.menuOff = stored.menuOff
 }
 
 export function setIconStyle(style: IconStyle): void {
@@ -206,5 +228,16 @@ export function setWeekNumbers(on: boolean): void {
 /** Whether the switch in the event sheet starts on. Not whether it exists. */
 export function setAskConfirm(on: boolean): void {
   prefs.askConfirm = on
+  save()
+}
+
+export function setMenuPosition(id: TabId, to: number): void {
+  prefs.menuOrder = moveTab(prefs.menuOrder, id, to)
+  save()
+}
+
+/** Shows or hides a tab on this phone. Hiding the last one does nothing. */
+export function setMenuTab(id: TabId, on: boolean): void {
+  prefs.menuOff = setTab(prefs.menuOff, id, on)
   save()
 }

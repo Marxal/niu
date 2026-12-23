@@ -498,7 +498,18 @@ of the month grid. Settings is not a fourth equal tab, because it is a place you
 monthly and four equal items shrink the three you use daily; it is your own avatar in a
 narrower slot on the right. Each screen writes its own heading where it needs one.
 
-No "today" dashboard — the app opens on the shopping list. When the list is empty, that
+**The menu is each phone's own** (round 24). The tabs can be dragged into any order and
+switched off, in Settings, and the app opens on whichever is first. Shopping, meals,
+calendar is only the default. It is per phone rather than per household: one person not
+planning meals is no reason to take the planner away from the other. Switching a tab off
+hides it and deletes nothing, and one tab always stays on. With Meals off, dishes also
+leave that phone's shopping catalogue. A tapped notification still opens the calendar
+where that tab is off, because a question needs somewhere to be answered.
+
+**Settings is an index with pages behind it** (round 24): who lives here, the menu, this
+phone. A tab's own options live behind its row in the menu, so there is one place to look.
+
+No "today" dashboard — the app opens on the first tab, the shopping list by default. When the list is empty, that
 empty state does the work a dashboard would: tonight's dinner, today's events, and a
 good line of copy.
 

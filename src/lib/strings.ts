@@ -429,32 +429,24 @@ export const strings = {
     sortRecent: 'Recently added',
     sortCategory: 'By category',
     sortMostBought: 'Most bought',
-    sortHint:
-      'Shop order learns itself: every time you finish a shop, Niu remembers roughly where in it each thing was picked up.',
+    sortHint: 'Shop order learns itself from the order you tick things off.',
     iconsTitle: 'Icons',
     iconsLine: 'Lines',
     iconsEmoji: 'Emoji',
     iconsInked: 'Inked',
-    iconsHint:
-      'Emoji uses your phone’s own. Inked is a drawn set that looks the same on every phone. Both fall back to a line icon where an item has no picture.',
+    iconsHint: 'For groceries and dishes. Emoji are your phone’s own; Inked looks the same on every phone.',
     iconsCredit: 'Inked icons by OpenMoji — CC BY-SA 4.0',
-    askTitle: 'Ask to confirm',
-    askHint:
-      'Whether a new event starts with “ask the others to confirm” already switched on. You can still turn it on for any one event.',
-    askOff: 'Off to start',
-    askOn: 'On to start',
+    askTitle: 'Ask the others to confirm',
+    askHint: 'New events start with this switched on. You can change it on each one.',
     weeksTitle: 'Week numbers',
-    weeksHint: 'The ISO week down the side of the calendar. This phone only.',
-    weeksOn: 'Show',
-    weeksOff: 'Hide',
-    viewTitle: 'List view',
+    weeksHint: 'Down the side of the calendar.',
+    viewTitle: 'Tile size',
     viewGrid4: 'Grid of 4',
     viewGrid3: 'Grid of 3',
     viewList: 'List',
-    // The one setting on this screen that isn't per-device — see below.
+    // The one setting here that isn't per-device: the plan is shared.
     mealsTitle: 'Meals in a day',
-    mealsHint:
-      'Which meals the planner gives each day. This one is shared: it changes on both phones, because you both look at the same plan.',
+    mealsHint: 'Changes for everyone at home, because you share one plan.',
   },
 
   people: {
@@ -696,18 +688,10 @@ export const strings = {
   push: {
     // Round 17: the confirmation request that reaches the other phone
     title: 'Notifications',
-    body:
-      'Niu can buzz this phone when someone asks you to confirm an event, and when they answer one of yours. Nothing else — not every event, not the shopping list.',
-    enable: 'Turn on notifications',
+    body: 'Only when someone asks you to confirm an event, or answers you. Just this phone.',
     asking: 'Asking…',
-    on: 'On',
-    onBody: 'This phone will be told about confirmations.',
-    disable: 'Turn them off on this phone',
-    disableBody: 'Only this phone. The other one carries on as it was.',
-    blocked: 'Blocked',
     blockedBody:
       'You said no to notifications for Niu, and only Android can undo that: hold the Niu icon → App info → Notifications.',
-    unavailable: 'Not available here',
     unavailableBody:
       'Notifications need the installed app on the real site — they do nothing on the dev server, and this build may not have its key yet. Everything else works.',
     // Failures, all of them things a person can act on
@@ -716,13 +700,31 @@ export const strings = {
   },
 
   theme: {
-    title: 'Appearance',
+    title: 'Theme',
     system: 'Match phone',
     light: 'Light',
     dark: 'Dark',
   },
 
   settings: {
+    back: 'Settings',
+    // The menu: which tabs, in what order
+    menuTitle: 'Your menu',
+    menuHint: 'Drag to reorder — the top one opens first. Switch off what you don’t use; nothing is deleted. Only this phone changes.',
+    menuOptions: (name: string) => `${name} settings`,
+    menuMove: (name: string, at: number, of: number) =>
+      `Move ${name}, ${at} of ${of}. Use the up and down arrow keys.`,
+    menuShow: (name: string) => `Show ${name} in the menu`,
+    menuLast: 'Niu needs at least one of these, so the last one stays on.',
+    menuOff: 'Not in your menu',
+    // Headings for the groups on the first page
+    homeGroup: 'Your home',
+    phoneGroup: 'This phone',
+    householdRow: 'Household',
+    appearanceRow: 'Appearance',
+    googleOn: 'Linked to Google',
+    googleOff: 'Not linked to Google',
+    listTitle: 'The list',
     installTitle: 'Install Niu',
     availableBody: 'Add Niu to your home screen so it opens like an app.',
     unavailableBody: "If you don't see a button, do it from the browser menu:",
@@ -730,11 +732,9 @@ export const strings = {
     installButton: 'Install',
     accountTitle: 'Account',
     signedInAs: 'Signed in as',
-    householdTitle: 'Household',
-    householdBody: 'Inviting your partner and sharing lists, further down the line.',
     notConnectedTitle: 'Not connected yet',
     notConnectedBody:
       'Niu has no backend wired up in this build, so nothing is saved. Sign-in appears once Supabase is configured.',
-    version: 'Niu · round 21',
+    version: 'Niu · round 24',
   },
 } as const
