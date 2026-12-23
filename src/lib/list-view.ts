@@ -168,6 +168,15 @@ export function groupByCategory(items: readonly DisplayItem[]): Group[] {
   return groups
 }
 
+/** Groups for the "by category" order, with anything urgent pulled out on top. */
+export function groupForShopping(items: readonly DisplayItem[], urgentKey: string): Group[] {
+  const urgent = items.filter((item) => item.urgent)
+  const groups = groupByCategory(items.filter((item) => !item.urgent))
+  // Urgent has to stay first: sorted into its aisle it would be a tag that did
+  // nothing (see byPriority).
+  return urgent.length > 0 ? [{ key: urgentKey, items: urgent }, ...groups] : groups
+}
+
 /**
  * Case- and accent-insensitive substring match, for the catalogue search box.
  * Normalising means typing "cafe" still finds "café".

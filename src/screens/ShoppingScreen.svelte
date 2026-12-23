@@ -15,23 +15,22 @@
     6. every category, collapsed — Dishes first, then the catalogue's own
     7. the search field, pinned above the nav where a thumb reaches
 
-  Search takes over 4, 5 and 6 while there's a query: matches replace the
-  suggestions and the categories fold away, since scrolling past ten headers to
-  reach a result you already named would be silly. Dishes are searched too, in
-  their own block, because tapping one does something different from tapping a
-  grocery — it adds several things at once rather than one.
+  Typing is its own component: SearchDock.svelte owns the field and everything
+  that stacks on it, and hands back "add this, with this amount". This screen
+  owns what adding *means* — including the bar that appears afterwards.
 -->
 <script lang="ts">
   import { flip } from 'svelte/animate'
   import { slide } from 'svelte/transition'
+  import AddedBar from '../components/AddedBar.svelte'
   import CategorySection from '../components/CategorySection.svelte'
   import EmptyBasket from '../components/EmptyBasket.svelte'
   import Flash from '../components/Flash.svelte'
   import ItemDetailSheet from '../components/ItemDetailSheet.svelte'
   import ItemTile from '../components/ItemTile.svelte'
-  import MagicIcon from '../components/MagicIcon.svelte'
   import MagicListSheet from '../components/MagicListSheet.svelte'
   import Placeholder from '../components/Placeholder.svelte'
+  import SearchDock from '../components/SearchDock.svelte'
   import SortSheet from '../components/SortSheet.svelte'
   import { auth } from '../lib/auth.svelte'
   import { isConfigured } from '../lib/config'
@@ -42,7 +41,7 @@
     byPriority,
     categoriesInOrder,
     categoryPicks,
-    matchesSearch,
+    groupForShopping,
     sortByTimesBought,
     sortItems,
     splitByChecked,
@@ -53,11 +52,14 @@
   import SuggestionStrip from '../components/SuggestionStrip.svelte'
   import DishPickerSheet from '../components/DishPickerSheet.svelte'
   import DishSheet from '../components/DishSheet.svelte'
-  import { dishBadges, dishPicks, filterDishes } from '../lib/dishes'
+  import { dishBadges, dishPicks } from '../lib/dishes'
   import { addDishToList, addItemToDish, dishes } from '../lib/dishes.svelte'
+  import { buzz } from '../lib/haptics'
+  import { household } from '../lib/household.svelte'
   import { learning, loadLearning } from '../lib/learning.svelte'
   import { listReadiness, proposeShop } from '../lib/list-magic'
   import { chooseShop, shops } from '../lib/shops.svelte'
+  import { type Entry, type LookUp, type Result, buildIndex } from '../lib/search'
   import { sortByLearnedOrder } from '../lib/shop-order'
   import { dueNow } from '../lib/suggest'
   import CategoryPickerSheet from '../components/CategoryPickerSheet.svelte'
@@ -67,12 +69,13 @@
   import { prefs, setSortMode, SORT_MODES } from '../lib/prefs.svelte'
   import {
     addManyToList,
-    addNewWord,
     addToList,
     clearChecked,
     clearItemCategory,
     clearItemIcon,
+    createCatalogueWord,
     hideCatalogueItem,
+    loadShopping,
     setItemCategory,
     setItemIcon,
     muteSuggestion,
@@ -82,11 +85,9 @@
     unmuteSuggestion,
     updateItem,
   } from '../lib/shopping.svelte'
-  import { setNavHidden } from '../lib/shell.svelte'
   import { strings } from '../lib/strings'
 
   let openItemId = $state<string | null>(null)
-  let query = $state('')
   let openCategories = $state<Set<string>>(new Set())
   // The long-press menu, and the things it can lead to.
   let tileMenu = $state<PickerItem | null>(null)
@@ -117,6 +118,10 @@
     action?: string
     onAction?: () => void
   } | null>(null)
+
+  // The last thing added, for the bar above the field. By catalogue id, so it
+  // finds the row even when the other phone's copy replaced ours.
+  let added = $state<{ catalogueItemId: string; fresh: boolean } | null>(null)
 
   let layout = $derived(prefs.viewMode === 'list' ? ('row' as const) : ('tile' as const))
 
@@ -196,6 +201,19 @@
 
   let toBuy = $derived(byPriority(ordered))
   let inTrolley = $derived(split.inTrolley)
+
+  // One unnamed group normally; headed by category in that order, because a
+  // list sorted by aisle without saying which aisle is just a shuffled list.
+  let groups = $derived(
+    prefs.sortMode === 'category'
+      ? groupForShopping(toBuy, strings.shopping.urgent)
+      : [{ key: '', items: toBuy }],
+  )
+
+  /* Nothing has arrived yet, which is not the same as nothing on the list. */
+  let waiting = $derived(
+    shopping.catalogue.length === 0 && !shopping.error && !household.error,
+  )
   let openItem = $derived(display.find((item) => item.id === openItemId) ?? null)
 
   /*
@@ -240,44 +258,14 @@
    */
   let dishTiles = $derived(dishPicks(dishes.all, strings.dishes.categoryName))
 
-  let trimmed = $derived(query.trim())
-  let searching = $derived(trimmed !== '')
-
-  /**
-   * The bottom nav gets out of the way while a search is running.
-   *
-   * The cleanup is the load-bearing half: leave the tab with a query still in
-   * the field and the nav has to come back, or the app has no way out of the
-   * shopping list. See shell.svelte.ts.
-   */
-  $effect(() => {
-    setNavHidden(searching)
-    return () => setNavHidden(false)
-  })
-
-  let matches = $derived(
-    searching
-      ? pickerItems
-          .filter((item) => matchesSearch(item.name, trimmed) && !shopping.onList.has(item.id))
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .slice(0, 24)
-      : [],
-  )
-
-  let dishMatches = $derived(
-    searching ? dishPicks(filterDishes(dishes.all, trimmed), strings.dishes.categoryName) : [],
-  )
-
-  let suggestions = $derived(searching ? [] : suggestedPicks(pickerItems, shopping.onList))
+  let suggestions = $derived(suggestedPicks(pickerItems, shopping.onList))
 
   // "You usually need…" — only what looks due, and only when there is something
   // to say. Empty for a household with no history, which is most of them at
   // first. `Date.now()` is read here rather than inside the rule so the rule
   // stays testable at a fixed moment.
   let due = $derived(
-    searching
-      ? []
-      : dueNow(pickerItems, learning.stats, shopping.onList, Date.now(), 6, shopping.muted),
+    dueNow(pickerItems, learning.stats, shopping.onList, Date.now(), 6, shopping.muted),
   )
 
   /*
@@ -306,27 +294,26 @@
       ? proposeShop(learning.stats, shopping.onList, magicSilenced, Date.now())
       : [],
   )
-  let categories = $derived(searching ? [] : categoriesInOrder(pickerItems))
+  let categories = $derived(categoriesInOrder(pickerItems))
+
+  /* ---- What the search dock needs ---------------------------------------- */
+
+  let searchIndex = $derived(buildIndex(pickerItems))
+  let rowsByCatalogueId = $derived(new Map(display.map((item) => [item.catalogueItemId, item])))
+
+  // What you probably came to type: whatever looks due, then the usual.
+  let quickPicks = $derived([...new Set([...due, ...suggestions])].slice(0, 12))
+
+  let addedRow = $derived(added ? rowsByCatalogueId.get(added.catalogueItemId) : undefined)
 
   /**
    * Every category this household's catalogue actually uses, for the "move it
    * somewhere else" sheet.
    *
-   * Off the *whole* picker rather than off `categories` above, which is empty
-   * while searching and which hides a category whose items are all on the list
-   * already — neither of which should shrink the list of places you can file
-   * something.
+   * Not the sections on screen, which leave out a category once everything in it
+   * is on the list. That should not shrink the places you can file something.
    */
   let allCategories = $derived(categoriesInOrder(shopping.picker))
-
-  // Offer to create a word only when nothing in the catalogue is an exact match
-  // — typing "mil" while "milk" exists shouldn't invite a duplicate.
-  let canAddNew = $derived(
-    searching &&
-      !shopping.catalogue.some(
-        (item) => item.name.toLocaleLowerCase() === trimmed.toLocaleLowerCase(),
-      ),
-  )
 
   /* ---- Actions ----------------------------------------------------------- */
 
@@ -335,8 +322,67 @@
     return Date.now() - new Date(item.addedAt).getTime() < NEW_WINDOW_MS
   }
 
-  function handleAdd(catalogueItemId: string) {
-    if (auth.userId) void addToList(catalogueItemId, auth.userId)
+  function handleAdd(catalogueItemId: string, entry?: Entry): Promise<boolean> {
+    if (!auth.userId) return Promise.resolve(false)
+    buzz()
+    flash = null
+    added = { catalogueItemId, fresh: true }
+    return addToList(catalogueItemId, auth.userId, entry)
+  }
+
+  /**
+   * Asked for by name while already on the list. Never a dead end: an amount is
+   * applied, something in the trolley comes back out of it, and either way the
+   * bar says where the thing is and offers "how many".
+   */
+  function handleAlreadyThere(row: DisplayItem, entry: Entry) {
+    buzz()
+    flash = null
+    if (row.checkedAt && auth.userId) void toggleChecked(row.id, auth.userId)
+    if (entry.quantity !== null) void updateItem(row.id, { quantity: entry.quantity })
+    if (entry.note !== null) void updateItem(row.id, { note: entry.note })
+    added = { catalogueItemId: row.catalogueItemId, fresh: false }
+  }
+
+  async function handleNewWord(name: string, entry: Entry): Promise<boolean> {
+    if (!auth.userId) return false
+    // The word has to exist before it can go on the list, so this is the one add
+    // that waits for the server — once, not twice.
+    const item = await createCatalogueWord(name, auth.userId)
+    return item ? handleAdd(item.id, entry) : false
+  }
+
+  /** Whatever the search field came up with. False puts the word back in it. */
+  async function handleResult(result: Result, entry: Entry): Promise<boolean> {
+    if (result.kind === 'new') return handleNewWord(result.name, entry)
+    if (result.kind === 'dish') {
+      await handleAddDish(result.item.id)
+      return true
+    }
+    const row = rowsByCatalogueId.get(result.item.id)
+    if (row) {
+      handleAlreadyThere(row, entry)
+      return true
+    }
+    return handleAdd(result.item.id, entry)
+  }
+
+  /** Several at once: a pasted list, or a sentence dictated with commas in it. */
+  async function handleMany(found: LookUp[]) {
+    const landed = await Promise.all(
+      found.map(({ results, entry }) =>
+        results[0] ? handleResult(results[0], entry) : Promise.resolve(false),
+      ),
+    )
+    if (found.length === 1) return
+    // One line for the lot; a bar about whichever came last would be odd.
+    added = null
+    flash = { text: strings.shopping.addedMany(landed.filter(Boolean).length), tone: 'good' }
+  }
+
+  function undoAdd(row: DisplayItem) {
+    added = null
+    void removeFromList(row.id)
   }
 
   /**
@@ -356,11 +402,12 @@
       return
     }
 
-    const added = await addDishToList(dishId)
+    const count = await addDishToList(dishId)
+    added = null
 
-    if (added === null) flash = { text: strings.dishes.addFailed, tone: 'bad' }
-    else if (added === 0) flash = { text: strings.dishes.flashAllThere, tone: 'good' }
-    else flash = { text: strings.dishes.flashAdded(added), tone: 'good' }
+    if (count === null) flash = { text: strings.dishes.addFailed, tone: 'bad' }
+    else if (count === 0) flash = { text: strings.dishes.flashAllThere, tone: 'good' }
+    else flash = { text: strings.dishes.flashAdded(count), tone: 'good' }
   }
 
   /**
@@ -384,12 +431,12 @@
     if (!auth.userId) return
 
     magicBusy = true
-    const added = await addManyToList(itemIds, auth.userId)
+    const count = await addManyToList(itemIds, auth.userId)
     magicBusy = false
     magicSheet = false
 
-    if (added === null) flash = { text: strings.shopping.magicFailed, tone: 'bad' }
-    else flash = { text: strings.shopping.magicAdded(added), tone: 'good' }
+    if (count === null) flash = { text: strings.shopping.magicFailed, tone: 'bad' }
+    else flash = { text: strings.shopping.magicAdded(count), tone: 'good' }
   }
 
   /**
@@ -415,15 +462,10 @@
     }
   }
 
-  function submitNew(event: Event) {
-    event.preventDefault()
-    if (!canAddNew || !auth.userId) return
-    void addNewWord(trimmed, auth.userId)
-    query = ''
-  }
-
   function handleToggle(itemId: string) {
-    if (auth.userId) void toggleChecked(itemId, auth.userId)
+    if (!auth.userId) return
+    buzz()
+    void toggleChecked(itemId, auth.userId)
   }
 
   function toggleCategory(name: string) {
@@ -444,6 +486,13 @@
     // things you might want and none should happen by accident.
     tileMenuFrom = from
     tileMenu = item
+  }
+
+  /** Held in the search results: its details if it's on the list, else the menu. */
+  function holdResult(item: PickerItem) {
+    const row = rowsByCatalogueId.get(item.id)
+    if (row) openItemId = row.id
+    else choosePick(item)
   }
 
   /**
@@ -539,7 +588,14 @@
 {:else}
   <div class="screen {prefs.viewMode}">
     {#if shopping.error}
-      <p class="error" role="alert">{shopping.error}</p>
+      <div class="error" role="alert">
+        <p>{shopping.error}</p>
+        {#if shopping.catalogue.length === 0}
+          <button class="retry" onclick={() => void loadShopping()}>
+            {strings.shopping.tryAgain}
+          </button>
+        {/if}
+      </div>
     {/if}
 
     <!-- 1. Which shop, and how the list under it is ordered. The two belong
@@ -576,7 +632,13 @@
     </div>
 
     <!-- 2. Still to buy -->
-    {#if display.length === 0}
+    {#if waiting}
+      <div class="grid" role="status" aria-label={strings.shopping.loadingList}>
+        {#each { length: 8 } as _, i (i)}
+          <div class="ghost"></div>
+        {/each}
+      </div>
+    {:else if display.length === 0}
       <div class="empty">
         <EmptyBasket />
         <h2>{strings.shopping.emptyTitle}</h2>
@@ -587,27 +649,42 @@
         <h2 class="heading">
           {strings.shopping.toBuy}<span class="count">{toBuy.length}</span>
         </h2>
-        <div class="grid">
-          {#each toBuy as item (item.id)}
-            <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
-              <ItemTile
-                name={item.name}
-                icon={item.icon}
-                emoji={item.emoji}
-                {layout}
-                state="list"
-                urgent={item.urgent}
-                ifConvenient={item.ifConvenient}
-                isNew={isNew(item)}
-                quantity={item.quantity}
-                note={item.note}
-                badges={badges.get(item.id) ?? []}
-                onclick={() => handleToggle(item.id)}
-                onlongpress={() => (openItemId = item.id)}
-              />
-            </div>
-          {/each}
-        </div>
+        <!-- How far through the shop you are. Only once there is a shop on. -->
+        {#if inTrolley.length > 0}
+          <div
+            class="progress"
+            role="img"
+            aria-label={strings.shopping.progress(inTrolley.length, display.length)}
+          >
+            <div style:transform="scaleX({inTrolley.length / display.length})"></div>
+          </div>
+        {/if}
+        {#each groups as group (group.key)}
+          {#if group.key !== ''}
+            <h3 class="aisle" class:urgent={group.key === strings.shopping.urgent}>{group.key}</h3>
+          {/if}
+          <div class="grid">
+            {#each group.items as item (item.id)}
+              <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
+                <ItemTile
+                  name={item.name}
+                  icon={item.icon}
+                  emoji={item.emoji}
+                  {layout}
+                  state="list"
+                  urgent={item.urgent}
+                  ifConvenient={item.ifConvenient}
+                  isNew={isNew(item)}
+                  quantity={item.quantity}
+                  note={item.note}
+                  badges={badges.get(item.id) ?? []}
+                  onclick={() => handleToggle(item.id)}
+                  onlongpress={() => (openItemId = item.id)}
+                />
+              </div>
+            {/each}
+          </div>
+        {/each}
       </section>
     {/if}
 
@@ -661,171 +738,94 @@
     <SuggestionStrip
       items={due}
       {layout}
-      onAdd={handleAdd}
+      onAdd={(id) => void handleAdd(id)}
       onHold={(item) => choosePick(item, 'due')}
     />
 
-    <!-- 5. The tiles worth tapping first. While a search is running these fold
-         away entirely and the matches appear in the dock, right above the
-         keyboard — see the note there. -->
-    {#if !searching}
-      {#if suggestions.length > 0}
-        <section class="block picker">
-          <h2 class="heading">{strings.shopping.recentlyUsed}</h2>
-          <div class="grid">
-            {#each suggestions as item (item.id)}
-              <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
-                <ItemTile
-                  name={item.name}
-                  icon={item.icon}
-                  emoji={item.emoji}
-                  {layout}
-                  state="pick"
-                  onclick={() => handleAdd(item.id)}
-                  onlongpress={() => choosePick(item)}
-                />
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/if}
-
-      <!-- 6. Every category, collapsed. Dishes lead: they are this household's
-           own, they add several things at once, and they are the only tiles here
-           nobody else's catalogue could contain. -->
-      <section class="categories">
-        {#if dishTiles.length > 0}
-          <CategorySection
-            name={strings.dishes.categoryName}
-            icon="pot"
-            items={dishTiles}
-            open={openCategories.has(strings.dishes.categoryName)}
-            onToggle={() => toggleCategory(strings.dishes.categoryName)}
-            onAdd={(id) => void handleAddDish(id)}
-            {layout}
-          />
-        {/if}
-
-        {#each categories as name (name)}
-          <CategorySection
-            {name}
-            icon={categoryIcon(name)}
-            items={categoryPicks(pickerItems, name).filter(
-              (item) => !shopping.onList.has(item.id),
-            )}
-            open={openCategories.has(name)}
-            onToggle={() => toggleCategory(name)}
-            onAdd={handleAdd}
-            onHide={choosePick}
-            {layout}
-          />
-        {/each}
+    <!-- 5. The tiles worth tapping first. -->
+    {#if suggestions.length > 0}
+      <section class="block picker">
+        <h2 class="heading">{strings.shopping.recentlyUsed}</h2>
+        <div class="grid">
+          {#each suggestions as item (item.id)}
+            <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
+              <ItemTile
+                name={item.name}
+                icon={item.icon}
+                emoji={item.emoji}
+                {layout}
+                state="pick"
+                onclick={() => void handleAdd(item.id)}
+                onlongpress={() => choosePick(item)}
+              />
+            </div>
+          {/each}
+        </div>
       </section>
     {/if}
-  </div>
 
-  <!-- 6. The dock: the matches, then the field, pinned together at the bottom.
-
-       Marçal, round 14: *"when typing, it should show the matches right above the
-       keyboard — now the user needs to scroll to find the items they're typing."*
-       He was right, and the reason is that the field was fixed to the bottom while
-       the results were a section of a page that scrolls independently of it. Type
-       "milk" with the list half a screen long and the one tile you asked for is
-       somewhere above the fold.
-
-       So the two are now one fixed stack. The results sit directly on the field,
-       which sits directly on the keyboard, and the list carries on behind — which
-       is the point of this screen and the reason the results are a panel rather
-       than a takeover.
-
-       The bottom nav goes away while this is up (shell.svelte.ts): 64px is a whole
-       extra row of tiles, and nobody changes tab in the middle of typing. -->
-  <div class="dock" class:searching>
-    {#if searching}
-      <div class="results">
-        <div class="results-scroll">
-          {#if dishMatches.length > 0}
-            <section class="block picker">
-              <h2 class="heading">{strings.dishes.title}</h2>
-              <div class="grid">
-                {#each dishMatches as dish (dish.id)}
-                  <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
-                    <ItemTile
-                      name={dish.name}
-                      icon={dish.icon}
-                      {layout}
-                      state="pick"
-                      onclick={() => void handleAddDish(dish.id)}
-                    />
-                  </div>
-                {/each}
-              </div>
-            </section>
-          {/if}
-
-          <section class="block picker">
-            {#if matches.length === 0}
-              <p class="none">{strings.shopping.noResults}</p>
-            {:else}
-              <h2 class="heading">{strings.shopping.searchResults}</h2>
-              <div class="grid">
-                {#each matches as item (item.id)}
-                  <div animate:flip={{ duration: FLIP_MS }} in:tileIn out:tileOut>
-                    <ItemTile
-                      name={item.name}
-                      icon={item.icon}
-                      emoji={item.emoji}
-                      {layout}
-                      state="pick"
-                      onclick={() => handleAdd(item.id)}
-                      onlongpress={() => choosePick(item)}
-                    />
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          </section>
-        </div>
-      </div>
-    {/if}
-
-    <form class="search" onsubmit={submitNew}>
-      <!--
-        Fill the list, beside the field (Marçal, round 15).
-
-        Here rather than up the page with the other sections, because it is the
-        other half of the same question the field asks: *what goes on this
-        list?* One you answer by typing, one you answer by letting the app
-        remember. Both belong under the thumb.
-
-        Not `disabled` when it cannot do anything — see the planner's twin for
-        why. It is drawn quiet and it answers when tapped.
-      -->
-      <button
-        type="button"
-        class="magic"
-        class:ready={magicReady.ready}
-        aria-disabled={!magicReady.ready}
-        aria-label={strings.shopping.magicOpen}
-        onclick={openMagic}
-      >
-        <MagicIcon size={22} />
-      </button>
-      <input
-        type="search"
-        bind:value={query}
-        placeholder={strings.shopping.searchPlaceholder}
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        enterkeyhint="done"
-        aria-label={strings.shopping.searchPlaceholder}
-      />
-      {#if canAddNew}
-        <button type="submit" class="add">{strings.shopping.addNewWord}</button>
+    <!-- 6. Every category, collapsed. Dishes lead: they are this household's
+         own, they add several things at once, and they are the only tiles here
+         nobody else's catalogue could contain. -->
+    <section class="categories">
+      {#if dishTiles.length > 0}
+        <CategorySection
+          name={strings.dishes.categoryName}
+          icon="pot"
+          items={dishTiles}
+          open={openCategories.has(strings.dishes.categoryName)}
+          onToggle={() => toggleCategory(strings.dishes.categoryName)}
+          onAdd={(id) => void handleAddDish(id)}
+          {layout}
+        />
       {/if}
-    </form>
+
+      {#each categories as name (name)}
+        <CategorySection
+          {name}
+          icon={categoryIcon(name)}
+          items={categoryPicks(pickerItems, name).filter(
+            (item) => !shopping.onList.has(item.id),
+          )}
+          open={openCategories.has(name)}
+          onToggle={() => toggleCategory(name)}
+          onAdd={(id) => void handleAdd(id)}
+          onHide={choosePick}
+          {layout}
+        />
+      {/each}
+    </section>
   </div>
+
+  <!-- 7. The field, and everything that stacks on top of it. -->
+  {#snippet addedBar()}
+    {#if addedRow && added}
+      {@const row = addedRow}
+      {#key added}
+        <AddedBar
+          {row}
+          fresh={added.fresh}
+          onQuantity={(quantity) => void updateItem(row.id, { quantity })}
+          onUndo={() => undoAdd(row)}
+          onDone={() => (added = null)}
+        />
+      {/key}
+    {/if}
+  {/snippet}
+
+  <SearchDock
+    index={searchIndex}
+    dishes={dishTiles}
+    quick={quickPicks}
+    rows={rowsByCatalogueId}
+    columns={prefs.viewMode === 'grid-3' ? 3 : 4}
+    magicReady={magicReady.ready}
+    onMagic={openMagic}
+    onAdd={handleResult}
+    onAddMany={(found) => void handleMany(found)}
+    onHold={holdResult}
+    added={addedRow ? addedBar : undefined}
+  />
 
   {#if sortSheet}
     <SortSheet
@@ -1214,6 +1214,47 @@
     gap: var(--space-1);
   }
 
+  .aisle {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .aisle.urgent {
+    color: var(--color-danger);
+  }
+
+  .progress {
+    height: var(--space-1);
+    border-radius: var(--radius-full);
+    background: var(--color-need-soft);
+    overflow: hidden;
+  }
+
+  .progress div {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-pick);
+    transform-origin: left;
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  /* Where tiles are about to be, so the list doesn't claim to be empty for the
+     second it takes to arrive. */
+  .ghost {
+    min-height: 5.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    animation: breathe 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes breathe {
+    to {
+      opacity: 0.45;
+    }
+  }
+
   /* ---- The trolley ------------------------------------------------------- */
 
   .trolley {
@@ -1296,12 +1337,6 @@
     flex-direction: column;
   }
 
-  .none {
-    padding: var(--space-4) 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
   .empty {
     display: flex;
     flex-direction: column;
@@ -1320,151 +1355,6 @@
     max-width: 18rem;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
-  }
-
-  /* ---- The dock: matches, then the field -------------------------------- */
-
-  /* One fixed stack, so the results are always exactly one field away from the
-     keyboard. The nav is gone while searching, so the dock drops to the very
-     bottom and the results get its height as well. */
-  .dock {
-    position: fixed;
-    right: 0;
-    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
-    left: 0;
-    z-index: calc(var(--z-nav) - 1);
-    display: flex;
-    flex-direction: column;
-    /* A percentage, not a viewport unit. `interactive-widget=resizes-content`
-       shrinks the layout viewport when the keyboard opens, and a percentage on a
-       fixed element resolves against exactly that — so the whole dock is capped
-       at what is actually left above the keyboard, whatever `vh` decides to
-       mean. Without it a long list of matches could push the field itself off
-       the bottom of the screen. */
-    max-height: 100%;
-    max-width: var(--content-max);
-    margin-inline: auto;
-    pointer-events: none;
-  }
-
-  .dock.searching {
-    bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  .results {
-    pointer-events: auto;
-    margin: 0 var(--space-2);
-    /* Room for a few rows and no more: the list behind stays visible, which is
-       what makes this a panel rather than a takeover. `min-height: 0` is what
-       lets it give way first when the dock runs out of room — the field must
-       never be the thing that gets squeezed. */
-    max-height: 42vh;
-    min-height: 0;
-    flex: 0 1 auto;
-    display: flex;
-    flex-direction: column;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-2);
-    overflow: hidden;
-  }
-
-  .results-scroll {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-3);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .search {
-    flex: none;
-    display: flex;
-    gap: var(--space-2);
-    /* Floating: no bar. The field itself carries the shadow and border. The
-       only thing behind it is a short fade to the page colour, so tiles
-       dissolve as they pass under instead of being sliced in half — without
-       that the transparent field sits on a band of chopped-off rows. */
-    padding: var(--space-5) var(--space-4) var(--space-3);
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--color-bg) 70%, transparent) 45%,
-      var(--color-bg) 100%
-    );
-    pointer-events: none;
-  }
-
-  /* With the panel above it there is nothing to fade into, and the gradient's
-     top padding would only push the field away from the results. */
-  .dock.searching .search {
-    padding-top: var(--space-2);
-    background: none;
-  }
-
-  .search > * {
-    pointer-events: auto;
-  }
-
-  /* Round, the same height as the field, and the same floating treatment: it
-     sits on the page rather than in a bar, so it carries its own shadow. */
-  .magic {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-2);
-    color: var(--color-text-faint);
-    transition:
-      border-color var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease);
-  }
-
-  /* Wearing the accent is how it says it has something to offer. A colour
-     change rather than an opacity one, so the difference survives a phone held
-     at arm's length in a shop. */
-  .magic.ready {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
-  }
-
-  .magic:active {
-    transform: scale(0.94);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: var(--tap-min);
-    padding: 0 var(--space-4);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-2);
-    color: var(--color-text);
-    font: inherit;
-    /* 16px floor, or Android zooms the page when the field takes focus. */
-    font-size: var(--text-base);
-  }
-
-  input::placeholder {
-    color: var(--color-text-faint);
-  }
-
-  .add {
-    flex: none;
-    min-height: var(--tap-min);
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-    font-weight: var(--weight-medium);
   }
 
   /* ---- Remove-for-good confirmation ------------------------------------- */
@@ -1534,5 +1424,12 @@
     color: var(--color-danger);
     font-size: var(--text-sm);
     text-align: center;
+  }
+
+  .retry {
+    min-height: var(--tap-min);
+    padding: 0 var(--space-4);
+    font-weight: var(--weight-bold);
+    text-decoration: underline;
   }
 </style>
