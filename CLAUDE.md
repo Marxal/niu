@@ -145,3 +145,18 @@ Don't add them without being asked:
 2. `ROADMAP.md` has an entry.
 3. Your final message says, in plain language: what changed, anything you were unsure
    about, and **exactly what Marçal should tap on his phone to check it works**.
+
+
+## Workflow (same in every project)
+
+- **Work on `main`** unless Marcal explicitly asks for a branch. Commit small and often with clear messages.
+- **Commit** = save a snapshot locally. **Push** = upload commits to GitHub. **Deploy** = publish to the live site; pushing `main` is what triggers it (the host or the GitHub Action rebuilds automatically). Pushing any other branch must not go live.
+- **When Marcal says "deploy"** (or "push and deploy"), do all of it without asking, then report:
+  1. Run the project's build and tests (see the scripts in package.json / this file). If anything fails, stop and report instead of pushing.
+  2. Commit any pending changes, and merge into `main` if work was done on a branch.
+  3. `git push origin main`.
+  4. Confirm the deploy went through (the GitHub Actions run or the host's build) and say what changed and whether the site is live.
+- **Never** commit secrets or `.env` files holding private keys, force-push, or rewrite history without asking.
+- Local-only files (secrets, assets not in git) were restored from `~/Documents/local-only-migration` on this computer on 2026-11-12.
+- **Overrides the one-branch-per-round routine below**: work on main by default; use a round branch only when asked. Still add the entry to ROADMAP.md for each round.
+
