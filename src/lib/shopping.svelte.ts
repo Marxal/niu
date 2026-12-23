@@ -75,6 +75,12 @@ export interface ItemChanges {
   ifConvenient?: boolean
 }
 
+/** What can be said about an item in the same breath as adding it. */
+export interface AddExtras {
+  quantity?: number | null
+  note?: string | null
+}
+
 class ShoppingState {
   catalogue = $state<CatalogueItem[]>([])
   items = $state<ListItem[]>([])
@@ -548,34 +554,94 @@ export function watchShopping(): () => void {
 /* Changing the list                                                           */
 /* -------------------------------------------------------------------------- */
 
+/*
+ * Rows that are on this screen but not yet confirmed by the server, each with
+ * the promise that settles it (true once the row really exists).
+ *
+ * Adding is instant, so it is easy to tick or edit something a moment before
+ * its insert has landed — and an update to a row that isn't there yet succeeds
+ * while changing nothing. Every later write to a row therefore waits for its
+ * insert first. For all other rows the wait is over immediately.
+ */
+const arriving = new Map<string, Promise<boolean>>()
+
+/** Rows taken off again while still arriving, so success can't revive them. */
+const abandoned = new Set<string>()
+
+async function hasArrived(itemId: string): Promise<boolean> {
+  return (await arriving.get(itemId)) ?? true
+}
+
+/**
+ * A row id made here rather than by the database, so the row on screen and the
+ * row on the server are the same one from the first moment.
+ *
+ * `crypto.randomUUID` only exists on https and localhost, and testing on a
+ * phone over wifi is neither, so there is a longhand version behind it.
+ */
+function newRowId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+}
+
 /**
  * Puts a catalogue item on the list. Tapping something already on the list is a
  * no-op, per NIU.md §4.1 — enforced by the database, not just here.
+ *
+ * The row appears before the server has been asked, and is taken away again if
+ * the server says no. Resolves to whether the item ended up on the list.
  */
-export async function addToList(catalogueItemId: string, userId: string): Promise<void> {
-  if (!supabase || !household.id) return
-  if (shopping.onList.has(catalogueItemId)) return
+export async function addToList(
+  catalogueItemId: string,
+  userId: string,
+  extras: AddExtras = {},
+): Promise<boolean> {
+  if (!supabase || !household.id) return false
+  if (shopping.onList.has(catalogueItemId)) return true
 
   shopping.error = null
 
-  const { data, error } = await supabase
-    .from('list_items')
-    .insert({
-      household_id: household.id,
-      catalogue_item_id: catalogueItemId,
-      added_by: userId,
-    })
-    .select(LIST_COLUMNS)
-    .maybeSingle()
+  const row: ListItem = {
+    id: newRowId(),
+    catalogueItemId,
+    quantity: extras.quantity ?? null,
+    note: extras.note ?? null,
+    urgent: false,
+    ifConvenient: false,
+    checkedAt: null,
+    addedAt: new Date().toISOString(),
+    addedBy: userId,
+  }
+  setItems([...shopping.items, row])
 
-  if (error || !data) {
-    shopping.error = strings.shopping.addFailed
-    return
+  const askedFor = household.id
+  const insert = sendRow(row, askedFor)
+  arriving.set(row.id, insert)
+  const arrived = await insert
+  arriving.delete(row.id)
+  const wasAbandoned = abandoned.delete(row.id)
+  // Signed out, or switched household, while it was on its way.
+  if (household.id !== askedFor) return arrived
+
+  if (!arrived) {
+    setItems(shopping.items.filter((item) => item.id !== row.id))
+    // Refused as a duplicate means the other phone got there first, which is
+    // the outcome that was wanted: fetch their row in place of this one.
+    await reloadList()
+    if (shopping.onList.has(catalogueItemId)) return true
+    if (!wasAbandoned) shopping.error = strings.shopping.addFailed
+    return false
   }
 
-  const row = toListItem(data as ListRow)
-  if (!shopping.items.some((item) => item.id === row.id)) {
-    setItems([...shopping.items, row])
+  // A list read that left before the insert landed may have come back without
+  // this row and replaced the list with that.
+  if (!wasAbandoned && !shopping.items.some((item) => item.id === row.id)) {
+    if (!shopping.onList.has(catalogueItemId)) setItems([...shopping.items, row])
   }
 
   // Bump the local count straight away so the picker reorders without waiting,
@@ -586,6 +652,29 @@ export async function addToList(catalogueItemId: string, userId: string): Promis
     [catalogueItemId]: (shopping.useCounts[catalogueItemId] ?? 0) + 1,
   }
   void supabase.rpc('record_catalogue_use', { item_id: catalogueItemId })
+  return true
+}
+
+/**
+ * Undoes a failed change to one row, leaving every other row alone. Restoring
+ * the whole list as it was would also undo whatever was added meanwhile.
+ */
+function putBack(row: ListItem): void {
+  setItems(shopping.items.map((item) => (item.id === row.id ? row : item)))
+}
+
+async function sendRow(row: ListItem, householdId: string): Promise<boolean> {
+  if (!supabase) return false
+
+  const { error } = await supabase.from('list_items').insert({
+    id: row.id,
+    household_id: householdId,
+    catalogue_item_id: row.catalogueItemId,
+    quantity: row.quantity,
+    note: row.note,
+    added_by: row.addedBy,
+  })
+  return error === null
 }
 
 /**
@@ -657,8 +746,8 @@ export async function toggleChecked(itemId: string, userId: string): Promise<voi
   const checkedAt = nowChecked ? new Date().toISOString() : null
 
   // Optimistic: the tile has to grey out under the thumb immediately.
-  const previous = shopping.items
   setItems(shopping.items.map((item) => (item.id === itemId ? { ...item, checkedAt } : item)))
+  if (!(await hasArrived(itemId))) return
 
   const { error } = await supabase
     .from('list_items')
@@ -666,7 +755,7 @@ export async function toggleChecked(itemId: string, userId: string): Promise<voi
     .eq('id', itemId)
 
   if (error) {
-    setItems(previous)
+    putBack(current)
     shopping.error = strings.shopping.updateFailed
   }
 }
@@ -684,13 +773,14 @@ export async function updateItem(itemId: string, changes: ItemChanges): Promise<
   if ('ifConvenient' in changes) row.if_convenient = changes.ifConvenient
   if (Object.keys(row).length === 0) return
 
-  const previous = shopping.items
+  const current = shopping.items.find((item) => item.id === itemId)
   setItems(shopping.items.map((item) => (item.id === itemId ? { ...item, ...changes } : item)))
+  if (!(await hasArrived(itemId))) return
 
   const { error } = await supabase.from('list_items').update(row).eq('id', itemId)
 
   if (error) {
-    setItems(previous)
+    if (current) putBack(current)
     shopping.error = strings.shopping.updateFailed
   }
 }
@@ -701,6 +791,8 @@ export async function removeFromList(itemId: string): Promise<void> {
 
   const previous = shopping.items
   setItems(shopping.items.filter((item) => item.id !== itemId))
+  if (arriving.has(itemId)) abandoned.add(itemId)
+  if (!(await hasArrived(itemId))) return
 
   const { error } = await supabase.from('list_items').delete().eq('id', itemId)
 
@@ -794,16 +886,6 @@ export async function createCatalogueWord(
   const item = toCatalogueItem(data as CatalogueRow)
   shopping.catalogue = [...shopping.catalogue, item]
   return item
-}
-
-/**
- * Adds a word the catalogue doesn't know, then puts it straight on the list.
- * "Typing something the catalogue doesn't know adds it immediately" (§4.1) —
- * so this is one action from the user's point of view, not two.
- */
-export async function addNewWord(rawName: string, userId: string): Promise<void> {
-  const item = await createCatalogueWord(rawName, userId)
-  if (item) await addToList(item.id, userId)
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   suggestedPicks,
   byPriority,
   groupByCategory,
+  groupForShopping,
   initialFor,
   matchesSearch,
   sortByTimesBought,
@@ -47,6 +48,24 @@ describe('initialFor', () => {
   it('falls back rather than returning an empty tile', () => {
     expect(initialFor('')).toBe('?')
     expect(initialFor('   ')).toBe('?')
+  })
+})
+
+describe('groupForShopping', () => {
+  it('pulls urgent things out of their category, to the top', () => {
+    const groups = groupForShopping(
+      [
+        item({ name: 'milk', category: 'Dairy' }),
+        item({ name: 'bread', category: 'Bakery', urgent: true }),
+        item({ name: 'rolls', category: 'Bakery' }),
+      ],
+      'Urgent',
+    )
+    expect(groups.map((g) => [g.key, g.items.map((i) => i.name)])).toEqual([
+      ['Urgent', ['bread']],
+      ['Dairy', ['milk']],
+      ['Bakery', ['rolls']],
+    ])
   })
 })
 

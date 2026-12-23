@@ -84,16 +84,30 @@ export const strings = {
     // Picker
     searchPlaceholder: 'I need…',
     addNewWord: 'Add',
-    alreadyOnList: 'Already on the list',
+    clearSearch: 'Clear what you typed',
+    // Under a search result, saying what kind of thing it is
+    hintNew: 'new',
+    hintDish: 'dish',
+    hintOnList: 'on the list',
+    hintInTrolley: 'in the trolley',
+    addNamed: (name: string) => `Add ${name}`,
+    // The bar after adding something: how many, and a way back
+    added: (name: string) => `${name} added`,
+    alreadyOnList: (name: string) => `${name} is on the list`,
+    addedMany: (n: number) => `${n} things added.`,
+    undo: 'Undo',
+    progress: (done: number, total: number) => `${done} of ${total} in the trolley`,
+    loadingList: 'Fetching the list…',
+    tryAgain: 'Try again',
     ourWordsCategory: 'Our own words',
     noResults: 'Nothing matches. Tap Add to create it.',
+    searchResults: 'Matches',
     close: 'Close',
     suggested: 'Suggested',
     recentlyUsed: 'Often bought',
     // The "you usually need…" strip (NIU.md §5). Never auto-adds.
     dueTitle: 'You usually need…',
     dueHint: 'Going by how often you buy these. Tap to add.',
-    searchResults: 'Matches',
     // Fill the list — the magic button beside the search field (round 15)
     magicTitle: 'Fill the list',
     magicOpen: 'Fill the list from what you usually buy',
@@ -162,7 +176,7 @@ export const strings = {
     viewList: 'List',
     sortLabel: 'List order',
     // Errors
-    loadFailed: "Couldn't load the list just now. Pull down to try again.",
+    loadFailed: "Couldn't load the list just now.",
     addFailed: "Couldn't add that just now. Try again in a moment.",
     updateFailed: "Couldn't save that just now. Try again in a moment.",
   },

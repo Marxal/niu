@@ -125,6 +125,12 @@ optional edit afterwards, not a step in adding.
 - **Typing puts the matches on top of the keyboard** (round 14): the field and
   the results are one stack pinned to the bottom, with the list still visible
   behind them, and the bottom nav gets out of the way while you type.
+- **Enter adds the first match** (round 23), which wears a ring so you can see what
+  it will be. The search understands Catalan, Spanish and Swedish words, forgives
+  typos, and reads amounts ("2 milk", "500 g mince"). A comma works like Enter, and
+  a pasted list is added in one go. The tiles themselves stay in English.
+- **After adding, a bar offers "how many" and Undo** for five seconds, then leaves.
+  Quantity is still never a step *in* adding.
 - **Ticking off:** the tile greys out and drops into an "in the trolley" section below.
 - **Default sort while shopping:** the order you walk the shop, learned from the order
   you tick things off. Easy to switch to: most recently added, most frequent, by category.

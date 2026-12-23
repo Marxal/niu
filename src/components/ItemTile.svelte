@@ -20,6 +20,10 @@
   row it sat in. It is clipped with an ellipsis here and shown in full in the
   detail sheet, which is the only place there is room for it.
 
+  In search results a tile can also carry a `hint` — why it is here ("llet"), or
+  what it is ("dish", "new", "on the list") — and the first one is the `lead`:
+  the ring says it is what Enter will add.
+
   Sized so the whole tile is the tap target, never just the label.
 -->
 <script lang="ts">
@@ -39,6 +43,8 @@
     quantity = null,
     note = null,
     badges = [],
+    hint = null,
+    lead = false,
     layout = 'tile',
     onclick,
     onlongpress,
@@ -50,7 +56,7 @@
     emoji?: string | null
     /** Tile grid, or a single full-width row. */
     layout?: 'tile' | 'row'
-    state?: 'list' | 'checked' | 'pick'
+    state?: 'list' | 'checked' | 'pick' | 'new'
     isNew?: boolean
     urgent?: boolean
     /** Get it if you pass it — the opposite of urgent. */
@@ -61,6 +67,10 @@
     note?: string | null
     /** The dishes that asked for this, if any. See DishBadges.svelte. */
     badges?: DishBadge[]
+    /** A word or two under the name. Search results only. */
+    hint?: string | null
+    /** The result Enter will add. */
+    lead?: boolean
     onclick?: () => void
     /**
      * Press and hold. Details on the list; the tile menu in the picker.
@@ -108,6 +118,7 @@
 
 <button
   class="tile {state} {layout}"
+  class:lead
   onclick={handleClick}
   onpointerdown={start}
   onpointerup={cancel}
@@ -118,11 +129,13 @@
     // of whatever the long press just opened.
     if (onlongpress) event.preventDefault()
   }}
-  aria-label={name}
+  aria-label={hint ? `${name}, ${hint}` : name}
 >
   <span class="glyph"><GroceryIcon {icon} {emoji} {name} size={layout === 'row' ? 26 : 30} /></span>
 
   <span class="name">{name}</span>
+
+  {#if hint}<span class="hint">{hint}</span>{/if}
 
   {#if showQuantity || note}
     <span class="detail">
@@ -202,6 +215,30 @@
     background: var(--color-pick-soft);
   }
 
+  /* A word nobody has bought yet: not a tile so much as the offer of one. */
+  .tile.new {
+    color: var(--color-accent);
+    border-style: dashed;
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+  }
+
+  /* Drawn as an inset ring so the tile doesn't grow and nudge its neighbours. */
+  .tile.lead {
+    border-color: currentColor;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  .hint {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.6875rem;
+    line-height: var(--leading-tight);
+    opacity: 0.8;
+  }
+
   .tile:active {
     transform: scale(0.94);
   }
@@ -268,6 +305,8 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    /* The tight line height leaves no room for a tail, and the clamp clips it. */
+    padding-bottom: 0.1em;
     overflow-wrap: anywhere;
   }
 

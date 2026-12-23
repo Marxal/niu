@@ -3857,3 +3857,58 @@ Marçal hit while adding products on the shopping list.
    field should go blank right away, keyboard still up, ready to type the
    next product straight away — no re-tapping the field, no clearing it
    yourself.
+
+## Round 23 — The shopping list, made fast to type into
+
+**Branch:** `claude/shopping-ui-ux-overhaul-54df78`, built on top of round 22 (which
+was pushed but not yet in `main`, so merging this brings both). Marçal asked for the
+shopping area to feel like a top app: easy to search, easy to type into. No
+database change.
+
+### What was wrong
+
+- Pressing Enter on "milk" did nothing, and on "mil" it created a word called "mil".
+- Matches came in aisle order, so "tea" showed beef s*tea*k above tea.
+- One typo, or a Catalan, Spanish or Swedish word, found nothing.
+- Something already on the list was left out of the results, so searching for it
+  said "Nothing matches".
+- Adding waited for the server, though the comments said it didn't.
+
+### What changed
+
+- **`src/lib/search.ts`** (new, tested) — ranks matches, forgives typos, reads
+  amounts, and decides what goes first. One rule: **Enter adds the first tile.** A
+  half-typed word is finished for you; a general word like "chicken" is offered as
+  itself rather than turned into chicken breast, unless you buy that already.
+- **`src/lib/search-words.ts`** (new) — the Catalan, Spanish, Swedish and American
+  words for over 300 items. Plain text, safe to add to.
+- **`src/components/SearchDock.svelte`** (new, out of ShoppingScreen) — the field and
+  its results. Quick picks above the keyboard before you type; a clear button; a
+  comma acts as Enter; a pasted message is split into items.
+- **`src/components/AddedBar.svelte`** (new) — "Milk added − 1 + Undo", five seconds.
+- **`src/lib/shopping.svelte.ts`** — adding is instant now. Ticking or editing
+  something before its save has landed waits for it, so nothing is lost. If a save
+  fails, the word goes back in the field.
+- **`src/screens/ShoppingScreen.svelte`** — a progress line while shopping, category
+  headings when sorted by category, placeholders instead of a false "nothing on the
+  list" while loading, a Try again button, and a short buzz on add and tick.
+- **`src/components/ItemTile.svelte`** — small hints under search results, and the
+  tail of a "g" is no longer cut off.
+
+### Deliberately not done
+
+- The search boxes inside a dish and in the meal planner still use the old matching.
+  They could take the new one, but that is the Meals tab and its own round.
+- Tile names stay in English (NIU.md §11, question 5 is still open).
+
+### How to test it
+
+1. **Shopping tab**, tap the field. Quick picks appear above the keyboard; tap one
+   and the keyboard stays up.
+2. Type `mil`, press Enter. Milk is added, the field clears, the keyboard stays.
+   Tap **+** on the bar to make it two.
+3. Type `2 potatis`, then `brocoli`, then `llet`. Each finds the right tile.
+4. Type `eggs, butter, ` — each goes on the list at its comma.
+5. Copy a list with several lines from a message and paste it into the field.
+6. Add something, then tap **Undo**.
+7. Tap the order button, choose **By category**: the list gets headings.
