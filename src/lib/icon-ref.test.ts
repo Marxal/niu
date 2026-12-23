@@ -10,6 +10,7 @@ describe('parseIconRef', () => {
     expect(parseIconRef('line:carrot')).toEqual({ kind: 'line', value: 'carrot', explicit: true })
     expect(parseIconRef('emoji:🥕')).toEqual({ kind: 'emoji', value: '🥕', explicit: true })
     expect(parseIconRef('inked:🥕')).toEqual({ kind: 'inked', value: '🥕', explicit: true })
+    expect(parseIconRef('noto:🥕')).toEqual({ kind: 'noto', value: '🥕', explicit: true })
   })
 
   it('has nothing to draw for empty or missing values', () => {

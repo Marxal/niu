@@ -3912,3 +3912,37 @@ database change.
 5. Copy a list with several lines from a message and paste it into the field.
 6. Add something, then tap **Undo**.
 7. Tap the order button, choose **By category**: the list gets headings.
+
+## Round 24 — Google's 3D icons
+
+**Branch:** `claude/ecstatic-bell-9483ed`. Marçal asked whether Google's icons, the ones
+in Bito Mini, are more complete than ours. They aren't: like OpenMoji they are emoji, and
+there is no emoji for yoghurt, flour or shampoo. But they look good, so they are here as
+a fourth style. No database change.
+
+### What changed
+
+- **Settings → Icons** offers Lines / Emoji / Inked / **3D**. Lines is still the default.
+- **Change icon** has a 3D tab, and its search shows 3D matches too. A 3D picture picked
+  for one item stays 3D whatever the style, like the others.
+- **144 pictures** in `public/noto/`, the same list as Inked. 737 kB in total, none of it
+  in the JavaScript, and each loads only when it scrolls into view.
+- **`scripts/fetch-noto.mjs`** (new) downloads them. **`scripts/emoji-sources.mjs`** (new)
+  is the list of emoji it shares with the OpenMoji script.
+- Licence: free, also if Niu is ever sold. Details in `docs/NOTO.md`.
+
+### Worth knowing
+
+- 3D covers the 212 products (of 569) that have an emoji. The other 357 keep their line
+  drawing, exactly as in Emoji and Inked. More line drawings is what would fix that.
+- The style is per phone, but an icon picked for one item is shared. A phone still on the
+  old version shows a letter for a 3D pick until the app is reloaded.
+
+### How to test it
+
+1. Close Niu fully and open it again.
+2. **Settings → Icons → 3D.**
+3. **Shopping:** apples, eggs and cheese are 3D; yoghurt and flour are still lines.
+4. Long-press a tile → **Change icon** → **3D** → pick one. It changes on the tile.
+5. In the same sheet, type `cheese`. Four sections: Lines, Emoji, Inked, 3D.
+6. **Settings → Icons → Lines.** The icon you picked in step 4 stays 3D.

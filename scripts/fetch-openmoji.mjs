@@ -15,34 +15,21 @@
  * share-alike obligation. If we ever optimise or recolour them, that changes and
  * the note in docs/OPENMOJI.md needs revisiting.
  *
+ * Which emoji: scripts/emoji-sources.mjs, shared with fetch-noto.mjs.
+ *
  * Run: node scripts/fetch-openmoji.mjs
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = resolve(HERE, '..')
+import { mkdir, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { ROOT, emojiSources } from './emoji-sources.mjs'
 
 /** Pinned so a re-run produces the same files, not whatever master is today. */
 const RELEASE = '17.0.0'
 const BASE = `https://raw.githubusercontent.com/hfg-gmuend/openmoji/${RELEASE}/color/svg`
 
-const SEED = resolve(ROOT, 'src/lib/catalogue-seed.ts')
-const EXTRA = resolve(ROOT, 'src/lib/icon-extra.ts')
 const OUT_DIR = resolve(ROOT, 'public/openmoji')
 const OUT_MAP = resolve(ROOT, 'src/lib/openmoji.ts')
-
-/** Every distinct emoji named in the seed catalogue or in icon-extra.ts. */
-async function emojiSources() {
-  const found = new Set()
-  for (const file of [SEED, EXTRA]) {
-    const source = await readFile(file, 'utf8')
-    for (const match of source.matchAll(/emoji: '([^']+)'/g)) found.add(match[1])
-  }
-  return [...found].sort()
-}
 
 /**
  * OpenMoji names a file after its codepoints, hyphen-joined. Emoji that carry a

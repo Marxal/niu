@@ -5,22 +5,22 @@
   so the long-press opens a small menu rather than jumping straight into one
   action. This is the second step.
 
-  Round 6 gave it three tabs, one per way of drawing a thing: the house line
-  drawings, the phone's own emoji, and OpenMoji's. What you pick is what you get:
+  One tab per way of drawing a thing: the house line drawings, the phone's own
+  emoji, OpenMoji's, and (round 24) Google's 3D ones. What you pick is what you get:
   a choice made here beats the icon style preference in Settings, because a
   preference is about the grid as a whole and this is about one item (see
   icon-ref.ts).
 
-  The Emoji and Inked tabs show the same list — every emoji shipped with a
+  The Emoji, Inked and 3D tabs show the same list — every emoji shipped with a
   drawing, whether a catalogue item uses it (icons.ts) or it's a general-purpose
   one from icon-extra.ts — so the tabs differ in how they draw, not in what is
   on offer.
 
   Round 8.1 added the search field, and it changes the shape of the sheet while
-  there is a query in it: the tabs go away and all three styles are shown at
+  there is a query in it: the tabs go away and all four styles are shown at
   once, one section each. That is deliberate. Browsing is a per-style activity —
   you are choosing a look — but searching is not: someone typing "cheese" wants
-  the cheese one, and having to guess which of three tabs it is hiding behind is
+  the cheese one, and having to guess which of four tabs it is hiding behind is
   exactly the friction the search was meant to remove.
 
   What makes a picture findable is the catalogue itself; see icon-search.ts.
@@ -29,6 +29,7 @@
   import { ICONS } from '../lib/icons'
   import { formatIconRef, parseIconRef, type IconKind } from '../lib/icon-ref'
   import { searchIcons } from '../lib/icon-search'
+  import { NOTO_EMOJI, notoSrc } from '../lib/noto'
   import { OPENMOJI_EMOJI, openmojiSrc } from '../lib/openmoji'
   import { prefs } from '../lib/prefs.svelte'
   import { strings } from '../lib/strings'
@@ -56,6 +57,7 @@
     { id: 'line', label: strings.prefs.iconsLine },
     { id: 'emoji', label: strings.prefs.iconsEmoji },
     { id: 'inked', label: strings.prefs.iconsInked },
+    { id: 'noto', label: strings.prefs.iconsNoto },
   ]
 
   let chosen = $derived(parseIconRef(current))
@@ -77,6 +79,7 @@
   /* ---- Searching --------------------------------------------------------- */
 
   const INKED = new Set(OPENMOJI_EMOJI)
+  const NOTO = new Set(NOTO_EMOJI)
 
   let query = $state('')
   let trimmed = $derived(query.trim())
@@ -90,15 +93,15 @@
     scroller?.scrollTo({ top: 0 })
   })
 
-  let found = $derived(searchIcons(trimmed, INKED))
+  let found = $derived(searchIcons(trimmed, INKED, NOTO))
   let nothing = $derived(
-    searching && found.line.length === 0 && found.emoji.length === 0 && found.inked.length === 0,
+    searching && tabs.every((option) => found[option.id].length === 0),
   )
 </script>
 
 <!--
-  One choice, drawn in whichever style it belongs to. A snippet rather than three
-  copies of the same button: the browsing grids and the three search sections all
+  One choice, drawn in whichever style it belongs to. A snippet rather than a
+  copy of the same button per style: the browsing grids and the search sections all
   render the same thing, and a `class:on` that drifted between copies would be a
   tile that quietly stops showing what is already chosen.
 -->
@@ -126,6 +129,8 @@
       </svg>
     {:else if kind === 'inked'}
       <img class="inked" src={openmojiSrc(value)} alt="" aria-hidden="true" />
+    {:else if kind === 'noto'}
+      <img class="noto" src={notoSrc(value)} loading="lazy" alt="" aria-hidden="true" />
     {:else}
       <span class="emoji" aria-hidden="true">{value}</span>
     {/if}
@@ -191,7 +196,7 @@
         {#if tab === 'line'}
           {#each slugs as slug (slug)}{@render choice('line', slug)}{/each}
         {:else}
-          {#each OPENMOJI_EMOJI as glyph (glyph)}{@render choice(tab, glyph)}{/each}
+          {#each tab === 'noto' ? NOTO_EMOJI : OPENMOJI_EMOJI as glyph (glyph)}{@render choice(tab, glyph)}{/each}
         {/if}
       </div>
     {:else if nothing}
@@ -270,11 +275,11 @@
     color: var(--color-text-muted);
   }
 
-  /* ---- The three tabs ---------------------------------------------------- */
+  /* ---- The four tabs ----------------------------------------------------- */
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--space-1);
     padding: var(--space-1);
     border-radius: var(--radius-full);
@@ -355,13 +360,18 @@
   }
 
   .choice svg,
-  .choice .inked {
+  .choice .inked,
+  .choice .noto {
     width: 60%;
     height: 60%;
   }
 
   .choice .inked {
     filter: var(--icon-inked-filter);
+  }
+
+  .choice .noto {
+    filter: var(--icon-noto-filter);
   }
 
   .choice .emoji {

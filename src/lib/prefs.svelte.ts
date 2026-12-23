@@ -21,9 +21,10 @@ import { strings } from './strings'
  *   line   the house line drawings, one colour, the default
  *   emoji  the phone's own emoji where an item has one
  *   inked  OpenMoji's drawings — the same pictures on every phone
- * All three fall back to the line drawing, then to the item's initial.
+ *   noto   Google's 3D pictures — likewise the same everywhere
+ * All of them fall back to the line drawing, then to the item's initial.
  */
-export type IconStyle = 'line' | 'emoji' | 'inked'
+export type IconStyle = 'line' | 'emoji' | 'inked' | 'noto'
 
 /** How many tiles across, or a single-column list. */
 export type ViewMode = 'grid-4' | 'grid-3' | 'list'
@@ -93,7 +94,7 @@ const DEFAULTS: StoredPrefs = {
 }
 
 function isIconStyle(v: unknown): v is IconStyle {
-  return v === 'line' || v === 'emoji' || v === 'inked'
+  return v === 'line' || v === 'emoji' || v === 'inked' || v === 'noto'
 }
 
 /**

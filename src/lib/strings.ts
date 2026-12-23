@@ -435,9 +435,11 @@ export const strings = {
     iconsLine: 'Lines',
     iconsEmoji: 'Emoji',
     iconsInked: 'Inked',
+    iconsNoto: '3D',
     iconsHint:
-      'Emoji uses your phone’s own. Inked is a drawn set that looks the same on every phone. Both fall back to a line icon where an item has no picture.',
+      'Emoji uses your phone’s own. Inked and 3D look the same on every phone. Where an item has no picture, you get its line icon.',
     iconsCredit: 'Inked icons by OpenMoji — CC BY-SA 4.0',
+    iconsNotoCredit: '3D icons by Google — Noto Emoji',
     askTitle: 'Ask to confirm',
     askHint:
       'Whether a new event starts with “ask the others to confirm” already switched on. You can still turn it on for any one event.',

@@ -59,6 +59,7 @@
     { id: 'line', label: strings.prefs.iconsLine },
     { id: 'emoji', label: strings.prefs.iconsEmoji },
     { id: 'inked', label: strings.prefs.iconsInked },
+    { id: 'noto', label: strings.prefs.iconsNoto },
   ]
 
   const viewModes: { id: ViewMode; label: string }[] = [
@@ -128,7 +129,7 @@
         <h2>{strings.prefs.iconsTitle}</h2>
         <p>{strings.prefs.iconsHint}</p>
       </div>
-      <div class="segmented" role="group" aria-label={strings.prefs.iconsTitle}>
+      <div class="segmented fours" role="group" aria-label={strings.prefs.iconsTitle}>
         {#each iconStyles as style (style.id)}
           <button
             class="segment"
@@ -145,6 +146,12 @@
       <p class="credit">
         <a href="https://openmoji.org" target="_blank" rel="noreferrer">
           {strings.prefs.iconsCredit}
+        </a>
+      </p>
+      <!-- Not required by Noto's licences, only fair. See docs/NOTO.md. -->
+      <p class="credit">
+        <a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noreferrer">
+          {strings.prefs.iconsNotoCredit}
         </a>
       </p>
     </div>
@@ -377,7 +384,12 @@
     text-decoration: none;
   }
 
-  /* Four options don't fit on one line at 412px, so they go two by two. */
+  /* Four short words do fit on one line at 412px: the icon styles. */
+  .segmented.fours {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Four long ones don't, so the list orders go two by two. */
   .segmented.pairs {
     grid-template-columns: repeat(2, 1fr);
   }

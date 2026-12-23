@@ -41,7 +41,7 @@ export interface CatalogueItem {
    * (see icon-ref.ts). Null means the outlined-letter tile.
    */
   icon: string | null
-  /** The item's emoji, used by the Emoji and Inked icon styles. */
+  /** The item's emoji, used by the Emoji, Inked and 3D icon styles. */
   emoji: string | null
   sortOrder: number
   /** Rank in the hand-picked "typical stuff" order. Null for most items. */

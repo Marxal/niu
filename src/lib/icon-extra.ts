@@ -13,9 +13,9 @@
  * from catalogue-seed.ts means adding "🎉 party" here can never put confetti
  * on the shopping list.
  *
- * scripts/fetch-openmoji.mjs reads this file the same way it reads the seed —
+ * scripts/fetch-openmoji.mjs and fetch-noto.mjs read this file like the seed —
  * the field name below is deliberately the same one the seed uses — so
- * anything added here needs a re-run of that script to get its drawing.
+ * anything added here needs a re-run of both scripts to get its pictures.
  *
  * Pure: no Svelte, no Supabase, no DOM.
  */
