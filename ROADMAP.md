@@ -4007,11 +4007,11 @@ a fourth style. No database change.
 ### How to test it
 
 1. Close Niu fully and open it again.
-2. **Settings → Icons → 3D.**
+2. **Settings → Appearance → Icons → 3D.**
 3. **Shopping:** apples, eggs and cheese are 3D; yoghurt and flour are still lines.
 4. Long-press a tile → **Change icon** → **3D** → pick one. It changes on the tile.
 5. In the same sheet, type `cheese`. Four sections: Lines, Emoji, Inked, 3D.
-6. **Settings → Icons → Lines.** The icon you picked in step 4 stays 3D.
+6. **Settings → Appearance → Icons → Lines.** The icon you picked in step 4 stays 3D.
 
 ## Round 26 — Settings rebuilt, and a menu you arrange yourself
 
